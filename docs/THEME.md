@@ -1,0 +1,137 @@
+# spotr theme
+
+The single source of truth for how spotr looks and sounds. Read this before any UI work (step 3 of the gate in [CLAUDE.md](../CLAUDE.md)).
+Built from **ui-ux-pro-max** (palette, type and UX rules), **better-ui** (exact surface and icon values) and **vercel-react-best-practices** (rendering rules).
+Note: the ui-ux-pro-max search tool needs Python, which isn't installed, so the choices come from its data files and built-in rules, not its generator.
+
+Change a value **here first**, then mirror it in `spotr-web/src/index.css`. Components use tokens, never raw hex.
+
+---
+
+## 1. Personality
+
+Gym energy, Gen Z minimal. Calm dark surfaces, one loud accent (lime), numbers that read at a glance.
+- **Owner dashboard:** a tool used daily at a front desk. Dense enough to scan 50 members, never cluttered. Laptop and phone.
+- **Member pages:** a phone in a gym bag. Big type, one main action per screen ("check in", "renew").
+- **Public gym page:** the gym's shop window. Its own name and photos lead; spotr stays in the footer.
+
+## 2. Colour tokens
+
+Dark is the only theme for now. A light theme may come later with the same token names.
+
+| Token (Tailwind) | Value | Use |
+|---|---|---|
+| `ink` | `#0f0f10` | App background |
+| `surface` | `#18181b` | Cards, sheets, table rows, sidebar |
+| `surface-2` | `#222226` | Inputs, raised elements, hover fill |
+| `line` | `rgb(255 255 255 / 0.08)` | Dividers, input borders |
+| `text` | `#fafafa` | Primary text |
+| `text-muted` | `rgb(250 250 250 / 0.64)` | Secondary text, labels |
+| `text-faint` | `rgb(250 250 250 / 0.40)` | Timestamps, placeholders (never for content that must be read) |
+| `fr` | `#c6f432` | Brand accent: primary buttons, active nav, the dot in the wordmark |
+| `on-fr` | `#0f0f10` | Text and icons on lime |
+| `ok` | `#c6f432` | Active members, paid |
+| `warn` | `#ffb547` | Expiring soon, partly paid |
+| `danger` | `#ff6b6b` | Expired, overdue, destructive actions |
+| `info` | `#7c9cff` | Links, info notices |
+
+Rules:
+- Body text contrast at least **4.5:1**, large text and icons at least **3:1**. All pairs above on `ink`/`surface` pass; `text-faint` is only for non-essential text.
+- **Never rely on colour alone.** Status always has a word or icon too: "active", "expires in 3 days", "expired 5 days ago".
+- The lime is an accent. At most one lime primary button per screen.
+
+## 3. Typography
+
+From the ui-ux-pro-max "Geometric Modern" pairing, self-hosted through `@fontsource-variable/*`.
+
+| Role | Font (Tailwind) | Weights |
+|---|---|---|
+| Display / headings / wordmark / big numbers | **Outfit** (`font-display`) | 600, 800 |
+| Body / UI | **Work Sans** (`font-sans`, default) | 400, 500, 600 |
+| Fallback | `system-ui, -apple-system, "Segoe UI", sans-serif` | |
+
+| Style | Size / line height | Use |
+|---|---|---|
+| Display | 40 / 44, Outfit 800, tracking -0.02em | Wordmark, member "days left" number |
+| H1 | 28 / 34, Outfit 600 | Page titles |
+| H2 | 20 / 28, Outfit 600 | Section titles, card titles |
+| Body | 16 / 24, Work Sans 400 | Default text (**never below 16px on inputs**, which stops iOS zooming in) |
+| Small | 14 / 20 | Table cells, secondary text, list meta |
+| XS | 12 / 16 | Badges, timestamps only |
+| Stat | 24–40, Outfit 600, `tabular-nums` | Dashboard counters, money, days left |
+
+- **All money, counts and dates in tables use `tabular-nums`** so columns line up.
+- Wordmark: lowercase `spotr` in `text`, followed by a lime `.` in `fr`. Never capitalised.
+- UI copy is sentence case or lowercase. Never ALL CAPS except tiny table headers.
+
+## 4. Spacing, layout, radius
+
+- 4px base scale: `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64`. Screen padding 16px on mobile, 24px from `md`.
+- **Owner dashboard:** bottom nav (max 5 items) below 1024px, left sidebar (240px) from 1024px. Content max width `80rem`.
+- **Member pages:** single column, max width `28rem`, centred.
+- **Touch targets at least 44×44px**, with at least 8px between them. Table rows at least 48px tall on touch screens.
+- Radius tokens: `rounded-sm 8px` (inputs, badges), `rounded-md 12px` (buttons, list rows), `rounded-lg 16px` (cards), `rounded-xl 24px` (sheets, modals), `rounded-full` (avatars, pills).
+- **Nested radius:** outer radius = inner radius + padding (better-ui). A 12px button inside a card with 8px padding sits in a 20px card. Past 24px padding, treat them as separate surfaces.
+
+## 5. Surfaces and elevation (better-ui values)
+
+- Depth shadows disappear on dark backgrounds, so cards use **one white ring** instead of borders:
+  - `shadow-border`: `0 0 0 1px oklch(1 0 0 / 0.08)`
+  - `shadow-border-hover`: `0 0 0 1px oklch(1 0 0 / 0.13)`
+- Keep `border: 1px solid transparent` under a shadow ring so forced-colours mode still draws an edge.
+- Real borders stay on: dividers, table rows, form inputs (need 3:1 contrast), selected states.
+- Content images (gym photos, member photos): `outline: 1px solid oklch(1 0 0 / 0.1); outline-offset: -1px`. Not on logos or illustrations.
+- Scrollable sheets, dialogs and menus: `overscroll-behavior: contain`.
+
+## 6. Icons
+
+- Library: **Lucide** (`lucide-react`, added with the first feature that needs icons). One library only.
+- **No emoji as UI icons.** Emoji are fine inside copy and WhatsApp messages.
+- Icons use `currentColor`. States come from colour and opacity, not separate files. Outline by default, filled for the active nav item.
+- Stroke follows adjacent text weight, using `absoluteStrokeWidth`: `1.5px` next to 400 text, `2px` next to 500–600, `2.5px` next to 700.
+- Inline icons are 1em–1.25em of the text beside them. Standalone icon buttons use a 20px icon inside a 44px target.
+- Icon-only buttons always have an `aria-label`.
+- Optical alignment: a button with a leading icon has 2px less padding on the icon side (e.g. `ps-3.5 pe-4`).
+
+## 7. Imagery and backgrounds
+
+- Background is flat `ink`. No gradients behind content, no stock photos in the product UI.
+- Allowed decoration: a soft lime glow (`radial-gradient` of `fr` at 8–12% opacity) behind empty states and the member check-in success screen only.
+- Avatars: member photo if uploaded, otherwise initials on a tinted circle generated from the member id.
+- Public gym page: the gym's own photos (WebP/AVIF, lazy-loaded, width and height set so nothing jumps, CLS < 0.1).
+- Empty states: one short, friendly line plus one action, e.g. "no members yet. add your first one."
+
+## 8. Motion
+
+- Durations: micro 120ms (press, toggle), standard 200ms (sheets, tabs), large 300ms (page/modal). Exits are faster than enters.
+- Easing: `--ease-enter: cubic-bezier(0.2, 0, 0, 1)`, `--ease-exit: cubic-bezier(0.4, 0, 1, 1)`.
+- Animate `transform` and `opacity` only, never width/height/top.
+- Every animation respects `prefers-reduced-motion: reduce` (the base CSS already shortens all motion).
+- Check-in success: a 300ms scale-and-fade check on the lime glow. No confetti library.
+
+## 9. Interaction and accessibility
+
+- Visible focus ring on everything focusable: `outline: 2px solid var(--color-fr); outline-offset: 2px` (set globally in `index.css`). Never remove focus outlines.
+- Hover styles only on hover-capable pointers (Tailwind 4's `hover:` already does this). Set `-webkit-tap-highlight-color: transparent` where a control draws its own pressed state.
+- Every action that takes time shows feedback within 100ms: button spinner or skeleton, never a frozen screen.
+- Forms: visible label above every input (no placeholder-only labels), error text right under the field, helper text for money ("in ₹") and phone ("+91").
+- Destructive actions (archive member, delete plan) ask for confirmation and use `danger`.
+- Every screen has a URL (deep links), and back goes where the user expects.
+- Tables collapse to stacked cards below 768px.
+
+## 10. Voice and copy
+
+- Lowercase, short, friendly, gym-buddy tone. Never shaming members about money.
+- Tagline: "your gym, spotted."
+- Examples:
+  - Owner home: "12 expiring this week" · "₹18,400 collected this month"
+  - Member page: "23 days left" · "renew now" · "you're checked in ✓"
+  - Reminder (WhatsApp text): "hey rahul, your monthly plan at iron house ends on 14 feb. renew here: <link>"
+  - Empty: "no check-ins yet today."
+  - Error: "that didn't go through. try again?"
+- Money shows the ₹ symbol with Indian digit grouping and decimals only when needed: "₹1,200", "₹1,00,000", "₹350.50".
+- Dates read like people talk: "today", "tomorrow", "in 3 days", then "14 feb" (lowercase month).
+
+## 11. Tailwind mapping
+
+Tokens live in `spotr-web/src/index.css` under `@theme`: `--color-*`, `--font-display`, `--font-sans`, `--radius-*`, `--shadow-border*`, `--ease-*`. Components use the generated classes (`bg-surface`, `text-danger`, `rounded-lg`, `font-display`, `shadow-border`). **No raw hex values in components.**

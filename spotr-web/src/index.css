@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/work-sans";
+
+/* Tokens mirror docs/THEME.md. Change THEME.md first, then here. */
+@theme {
+  --color-ink: #0f0f10;
+  --color-surface: #18181b;
+  --color-surface-2: #222226;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-text: #fafafa;
+  --color-text-muted: rgb(250 250 250 / 0.64);
+  --color-text-faint: rgb(250 250 250 / 0.4);
+  --color-fr: #c6f432;
+  --color-on-fr: #0f0f10;
+  --color-ok: #c6f432;
+  --color-danger: #ff6b6b;
+  --color-warn: #ffb547;
+  --color-info: #7c9cff;
+
+  --font-display: "Outfit Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Work Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink font-sans text-text antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-fr);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

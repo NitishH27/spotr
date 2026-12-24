@@ -1,0 +1,13 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# env
+.env
+.env.*
+
+# Claude local-only settings
+.claude/settings.local.json

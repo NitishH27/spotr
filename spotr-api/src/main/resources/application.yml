@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: spotr-api
+  config:
+    # Local-only secrets (DB_PASSWORD...), git-ignored. Missing in prod, where real env vars are used.
+    import: optional:file:.env.local[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=spotr;encrypt=true;trustServerCertificate=true}
+    username: ${DB_USER:spotr}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # schema is owned by Flyway migrations
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.use_nationalized_character_data: true   # Java Strings map to NVARCHAR (Unicode names)
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+spotr:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  auth:
+    jwt-secret: ${JWT_SECRET}      # base64, 32+ bytes; from .env.local locally, env var in prod. No default on purpose.
+    access-ttl: 15m
+    refresh-ttl: 30d
