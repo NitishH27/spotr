@@ -31,7 +31,7 @@ Draft  →  Grilling  →  Ready  →  Approved  →  In progress  →  Done
 
 | ID | Title | Status | Area | Depends on | File |
 |---|---|---|---|---|---|
-| PRD-001 | Owner sign-up and gym setup | In progress: built and verified, waiting for user to confirm Done | api + web | — | [PRD-001](prd/PRD-001-owner-auth-gym-setup.md) |
+| PRD-001 | Owner sign-up and gym setup | Done (2026-12-24) | api + web | — | [PRD-001](prd/PRD-001-owner-auth-gym-setup.md) |
 | PRD-002 | Plans and members | Draft (outline) | api + web | 001 | — |
 | PRD-003 | Fees and renewals | Draft (outline) | api + web | 002 | — |
 | PRD-004 | Member login and member page | Draft (outline) | api + web | 002, 003 | — |

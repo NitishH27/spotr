@@ -19,7 +19,7 @@ public record OpeningHours(
     @NotNull @Valid Day mon, @NotNull @Valid Day tue, @NotNull @Valid Day wed, @NotNull @Valid Day thu,
     @NotNull @Valid Day fri, @NotNull @Valid Day sat, @NotNull @Valid Day sun) {
 
-    public record Day(boolean open, @Valid List<TimeRange> ranges) {
+    public record Day(boolean open, List<@Valid TimeRange> ranges) {
         public Day {
             ranges = ranges == null ? List.of() : List.copyOf(ranges);
         }

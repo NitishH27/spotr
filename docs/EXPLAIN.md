@@ -4,6 +4,14 @@ This file explains, in plain language, **every step taken while building spotr**
 
 It is updated **at the same time as the code** (rule in [CLAUDE.md](../CLAUDE.md)). Newest steps go at the bottom of the "Build log".
 
+**What is where in this file**
+1. The big picture, words you will see, how the project is organised
+2. **How login works, end to end**: the two tokens, seven journeys, what is inside a JWT, BCrypt vs SHA-256, the order Spring handles a request in
+3. **API reference**: every endpoint with real requests and responses
+4. The backend and frontend **file by file**: what each file does and why
+5. **Every function, one line each**: a lookup list
+6. The documents, and the **build log** (every step taken, newest last)
+
 ---
 
 ## The big picture
@@ -53,6 +61,319 @@ spotr/
 ```
 
 **Why two separate folders?** Frontend and backend are different programs, in different languages, and run separately. Keeping them apart keeps each one simple.
+
+---
+
+## How login works, end to end
+
+This section follows one owner from "sign up" to "still signed in tomorrow". File names in `code` are explained in detail further down.
+
+### The two "passes" (tokens)
+
+When you sign in, the server gives you **two** things:
+
+| | Access token | Refresh token |
+|---|---|---|
+| What it is | a **JWT**: a small signed note saying who you are | 32 random bytes, meaningless on their own |
+| Lives for | **15 minutes** | **30 days** |
+| Where the browser keeps it | in a JavaScript variable (memory) in `lib/api.ts` | in a cookie named `spotr_rt` that JavaScript **can't** read (`HttpOnly`) |
+| Sent with | every request to `/api/app/...`, as `Authorization: Bearer <token>` | only requests to `/api/auth/...` (cookie `Path=/api/auth`) |
+| What the server stores | **nothing**: it just checks the signature | only a **SHA-256 hash** of it, one row per device in `staff_refresh_tokens` |
+| If stolen | useless within 15 minutes | can't be read by scripts; is replaced on every use |
+
+Think of a gym: the **access token** is a day pass the front desk glances at every time you walk in (fast, no lookup). The **refresh token** is your membership card in a locked drawer, used only to print tomorrow's day pass, and swapped for a new card every time it's used.
+
+### Journey 1: signing up
+
+```
+ Browser (SignUpPage)                        API (Spring Boot)                         Database
+ ─────────────────────                       ─────────────────                         ────────
+ 1. you press "next"
+ 2. check(form): quick checks in the page
+ 3. useSignup → api('/auth/staff/signup')
+        POST /api/auth/staff/signup  ─────▶  4. security filter: /api/auth/** is open
+        {name,email,phone,password}          5. StaffAuthController.signup
+                                                @Valid → SignupRequest rules checked
+                                             6. StaffAuthService.signup
+                                                - password ≤ 72 bytes?
+                                                - PhoneNumbers.normalize → +91…
+                                                - email taken? phone taken? ───────▶  SELECT … (existsBy…)
+                                                - BCrypt hash the password
+                                                - save the Staff row ──────────────▶  INSERT staff
+                                             7. sessionFor(staff)
+                                                - JwtService.issue  → access token
+                                                - RefreshTokenService.issue ───────▶  INSERT staff_refresh_tokens (hash only)
+        201 {accessToken, staff}     ◀─────  8. withCookie: Set-Cookie: spotr_rt=…; HttpOnly; Secure; SameSite=Strict; Path=/api/auth
+        + cookie saved by the browser
+ 9. auth.signedIn(accessToken): token kept in memory
+10. navigate('/setup') → guard asks GET /api/app/me → gym is null → setup page shows
+```
+
+If anything is wrong at step 5 or 6, the API answers `400` or `409` with a `ProblemDetail` body (see "API reference"), and the page shows each message under its field.
+
+### Journey 2: signing in
+
+Same shape as sign-up, but step 6 is `StaffAuthService.signin`:
+1. find the staff row by email (lowercased);
+2. `passwordEncoder.matches(typedPassword, savedHash)`: BCrypt re-hashes what you typed with the salt stored inside the saved hash and compares;
+3. no such email, **or** wrong password → the same `401 "email or password is wrong"`;
+4. correct → `sessionFor(staff)`: new access token + new refresh token for this device.
+
+Signing in on your phone and your laptop creates **two** refresh-token rows. They're independent.
+
+### Journey 3: an ordinary request (e.g. loading the dashboard)
+
+```
+ GuardedPage → useMe() → api('/app/me')
+     GET /api/app/me
+     Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOi….Kq3v…
+                                       │
+                                       ▼
+ Spring Security filter chain
+   BearerTokenAuthenticationFilter  → takes the token out of the header
+   JwtDecoder (HS256 + JWT_SECRET)  → is the signature right? is "exp" in the future?
+        no  → 401 (request stops here, controller never runs)
+        yes → the request now carries a "Jwt" object with our claims
+   authorization rules              → /api/app/** needs scope "staff" (else 403)
+                                       │
+                                       ▼
+ MeController.me(@AuthenticationPrincipal Jwt jwt)
+   JwtService.staffId(jwt) → load staff → GymService.find(staff.gymId)
+     200 { staff: {...}, gym: {...} | null }
+```
+
+The database is **not** asked "is this token valid?". The signature alone proves it, which is why access tokens are fast and why they must be short-lived.
+
+### Journey 4: the access token runs out (silent refresh)
+
+After 15 minutes the access token's `exp` is in the past:
+
+```
+ api('/app/me')  ──▶  GET /api/app/me (old token)  ──▶  401
+        │
+        ▼
+ refreshSession()           (only ONE runs at a time; other callers wait for the same answer)
+        POST /api/auth/staff/refresh   (browser adds the spotr_rt cookie by itself)
+                                         ──▶ RefreshTokenService.consume(raw)
+                                               hash it → UPDATE … SET revoked_at = now
+                                               WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > now
+                                               1 row changed? → it was valid, now used up
+                                               0 rows       → 401 "please sign in again"
+                                             sessionFor(staff) → new access token + NEW refresh token
+        200 {accessToken}  + Set-Cookie: spotr_rt=<new>   ◀──
+        │
+        ▼
+ api() repeats GET /api/app/me with the new token ──▶ 200
+```
+
+You never see any of this. If the refresh itself fails (cookie expired after 30 days, or signed out elsewhere), `setOnSessionLost` fires: the token and cached data are cleared, and the guards send you to `/signin`.
+
+**Why only one refresh at a time:** each refresh token works **once**. If two requests both got a 401 and both tried to refresh with the same cookie, the second would be refused and sign you out. So `refreshSession()` keeps the in-flight request in a variable (`refreshing`) and hands it to everyone who asks.
+
+### Journey 5: reloading the page
+
+A reload wipes JavaScript memory, so the access token is gone, but the cookie isn't:
+1. `AuthProvider` mounts and calls `restoreOnce()` → `refreshSession()`.
+2. Cookie valid → new access token → status `signedIn`. Cookie missing or dead → status `signedOut`.
+3. While this runs, the guards show a spinner, so the page never flashes the sign-in screen by mistake.
+
+`restoreOnce` keeps the promise in a variable so React's development double-run (StrictMode) doesn't refresh twice.
+
+### Journey 6: after gym setup
+
+The access token carries `gymId`, and a brand-new owner has no gym, so their first token has none. So after `POST /api/app/gym` succeeds, `SetupPage` calls `refreshSession()` once more, and the new token includes `gymId`. From then on, `PUT /api/app/gym` reads the gym **from the token**, never from the request, so owner A can never touch gym B.
+
+### Journey 7: signing out
+
+`MorePage` → `signOut()` → `POST /api/auth/staff/logout` (cookie attached) → `RefreshTokenService.revoke` marks **this device's** row revoked → the response sets `spotr_rt` to empty with `Max-Age=0` (the browser deletes it) → the page clears the access token and all cached data → `/signin`. Other devices keep working until their own tokens run out or are used.
+
+### Inside a JWT
+
+A JWT is three pieces of text joined by dots:
+
+```
+eyJhbGciOiJIUzI1NiJ9 . eyJzdWIiOiI3ZjNj…IiwiZXhwIjoxNzk4MTAwOTAwfQ . Kq3vX9…
+      header                          payload                         signature
+```
+
+The first two pieces are just **base64url** (a way of writing data with safe characters). Anyone can decode them; it's **not** encryption. Decoded, a spotr token looks like:
+
+```json
+// header
+{ "alg": "HS256" }
+
+// payload ("claims")
+{
+  "sub":   "7f3c2a10-…",     // subject: the staff member's id
+  "iat":   1798100000,       // issued at (seconds since 1970, UTC)
+  "exp":   1798100900,       // expires at: iat + 15 minutes
+  "scope": "staff",          // what kind of user: lets them into /api/app/**
+  "role":  "OWNER",          // what they may do there
+  "gymId": "a91e4b22-…"      // their gym (missing until setup is done)
+}
+```
+
+The **signature** is `HMAC-SHA256(header + "." + payload, JWT_SECRET)`: a fingerprint that only someone who knows the secret can make.
+
+How the server checks one (`JwtDecoder`, built in `SecurityConfig`):
+1. Split it at the dots.
+2. Recompute the signature from the header + payload with our secret.
+3. Different from the one on the token? Someone edited it → `401`.
+4. `exp` in the past? → `401`.
+5. Otherwise trust every claim in it.
+
+So someone can **read** their own token, but can't **change** `gymId` to another gym's: the signature would no longer match. Because tokens can be read, **we never put secrets in them** (no password, no phone).
+
+`JWT_SECRET` (32 random bytes in `.env.local`) is the only thing that makes signatures unforgeable. If it ever leaked, change it: every existing access token stops working at once, and everyone silently refreshes.
+
+### Passwords vs refresh tokens: BCrypt vs SHA-256
+
+Both are stored "hashed" (turned into a one-way fingerprint), but differently, on purpose:
+
+| | Passwords | Refresh tokens |
+|---|---|---|
+| Hash | **BCrypt** (`PasswordEncoder`) | **SHA-256** (`RefreshTokenService.hash`) |
+| Speed | deliberately **slow** (about 0.1 s) | very fast |
+| Salt | yes, random per password, stored inside the hash (`$2a$10$<salt><hash>`) | not needed |
+| Why | people pick guessable passwords; slowness makes trying millions of guesses impractical, and the salt means two people with the same password get different hashes | the token is 256 random bits, so there's nothing to guess; a fast hash is enough and keeps every refresh quick |
+
+Either way, someone who copies the database can't sign in as anyone.
+
+### How Spring handles every request (the order of things)
+
+```
+request
+  → CORS check (SecurityConfig.corsConfigurationSource)
+  → security filters: read Bearer token → JwtDecoder → URL rules       (401 / 403 stop here)
+  → DispatcherServlet picks the controller method from @PostMapping/@GetMapping
+  → @Valid runs the request record's rules                             (400 with errors{} on failure)
+  → controller → service (@Transactional: all database changes in one go, undone if it fails)
+       → repository → SQL Server
+  → any exception thrown on the way → ApiExceptionHandler → ProblemDetail JSON
+response
+```
+
+---
+
+## API reference
+
+Every door the backend offers, with **real** requests and responses (captured from the running API on 2026-12-24; long tokens and ids shortened). The web app always calls these through `api()` in `lib/api.ts`, which adds `/api` in front.
+
+### How errors look (all endpoints)
+Every error the app expects comes back in one shape, `ProblemDetail`:
+```json
+{ "status": 409, "title": "Conflict",
+  "detail": "an account with this email already exists",
+  "errors": { "email": "an account with this email already exists" } }
+```
+- `detail`: the sentence to show above the button.
+- `errors`: only present when the problem belongs to specific fields; one message per field, shown under that field.
+
+The one exception: a missing, broken or expired **access token** gives `401` with **no body**, only a header `WWW-Authenticate: Bearer …`. That's Spring's JWT checker answering before our code runs. The web app reacts by refreshing (Journey 4).
+
+| Status | Means |
+|---|---|
+| `200` OK / `201` Created / `204` No Content | it worked (201: something new was made; 204: nothing to send back) |
+| `400` Bad Request | the input breaks a rule (see `errors`) |
+| `401` Unauthorized | not signed in, or the sign-in is no longer valid |
+| `403` Forbidden | signed in, but not allowed (e.g. not the owner) |
+| `404` Not Found | the thing doesn't exist (or isn't yours) |
+| `409` Conflict | it clashes with something that already exists (taken email, taken link) |
+
+### `POST /api/auth/staff/signup`: create an owner account
+Open to everyone. Body:
+```json
+{ "name": "Asha", "email": "asha@example.com", "phone": "98765 11111", "password": "password123" }
+```
+`201`:
+```http
+Set-Cookie: spotr_rt=<random>; Path=/api/auth; Max-Age=2592000; Secure; HttpOnly; SameSite=Strict
+```
+```json
+{ "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIi….Kq3v…",
+  "staff": { "id": "212e1ab2-…", "name": "Asha", "email": "asha@example.com",
+             "phone": "+919876511111", "role": "OWNER" } }
+```
+(`Max-Age=2592000` seconds = 30 days. The phone comes back normalised to `+91…`.)
+
+Errors:
+- `400` all field problems at once:
+  ```json
+  { "status": 400, "detail": "please fix the highlighted fields",
+    "errors": { "name": "enter your name", "email": "enter a valid email",
+                "phone": "enter a 10-digit indian mobile number", "password": "use 8 to 72 characters" } }
+  ```
+- `400` `errors.password`: "that password is too long, try fewer special characters" (over 72 bytes).
+- `409` `errors.email`: "an account with this email already exists" (any letter case).
+- `409` `errors.phone`: "this number is already on another account".
+
+### `POST /api/auth/staff/signin`: sign in
+Body: `{ "email": "asha@example.com", "password": "password123" }`
+`200`: same body and cookie as sign-up.
+Errors: `400` if a field is blank; `401` `{ "detail": "email or password is wrong" }` for a wrong email **or** a wrong password.
+
+### `POST /api/auth/staff/refresh`: swap the cookie for a new access token
+No body; the browser sends the `spotr_rt` cookie by itself.
+`200`: same body as sign-in, plus a **new** cookie (the old one is now used up).
+Error: `401` `{ "detail": "please sign in again" }` if the cookie is missing, unknown, expired, revoked or already used.
+
+### `POST /api/auth/staff/logout`: sign out this device
+No body; uses the cookie. Always `204`, with
+```http
+Set-Cookie: spotr_rt=; Path=/api/auth; Max-Age=0; Secure; HttpOnly; SameSite=Strict
+```
+(`Max-Age=0` tells the browser to delete the cookie.) Refreshing with the old cookie afterwards gives `401 "please sign in again"`.
+
+### `GET /api/app/me`: who am I?
+Needs `Authorization: Bearer <access token>`.
+`200` before setup:
+```json
+{ "staff": { "id": "212e1ab2-…", "name": "Asha", "email": "asha@example.com", "phone": "+919876511111", "role": "OWNER" },
+  "gym": null }
+```
+After setup, `gym` is the same object `POST /api/app/gym` returns.
+Errors: `401` (no or bad token, no body).
+
+### `POST /api/app/gym`: set up the gym (once)
+Needs an owner's token. Body (blank `area` and `upiId` are fine; `contactPhone` left out means "use my phone"):
+```json
+{ "name": "Iron House", "slug": "iron-house", "addressLine": "12 MG Road", "area": "", "city": "Pune",
+  "pincode": "411001", "upiId": "",
+  "openingHours": {
+    "mon": { "open": true, "ranges": [ { "from": "05:30", "to": "11:00" }, { "from": "16:00", "to": "22:00" } ] },
+    "tue": { "open": false }, "wed": { "open": false }, "thu": { "open": false },
+    "fri": { "open": false }, "sat": { "open": false }, "sun": { "open": false } } }
+```
+`201`:
+```json
+{ "id": "c06e731d-…", "name": "Iron House", "slug": "iron-house", "addressLine": "12 MG Road", "area": null,
+  "city": "Pune", "pincode": "411001", "upiId": null, "contactPhone": "+919876511111", "timezone": "Asia/Kolkata",
+  "openingHours": { "mon": { "open": true, "ranges": [ … ] }, "tue": { "open": false, "ranges": [] }, … } }
+```
+Blank optional fields come back as `null`; closed days come back with `"ranges": []`.
+Errors:
+- `400` field rules: `errors.name`, `errors.slug` ("use 3 to 40 lowercase letters, numbers or hyphens" / "pick a link for your gym"), `errors.pincode` ("enter a 6-digit PIN code"), `errors.upiId` ("enter a UPI ID like yourgym@okaxis"), `errors.openingHours` (e.g. "the times on monday overlap").
+- `403` "only the gym owner can do this".
+- `409` `errors.slug`: "this link is taken"; `409` "your gym is already set up".
+
+After this succeeds, the web app calls `/refresh` so its next token carries `gymId` (Journey 6).
+
+### `PUT /api/app/gym`: change gym details
+Needs an owner's token **that carries `gymId`**. Same body as setup; `slug` may be left out, and if sent must be the current one.
+`200`: the updated gym (same shape as above).
+Errors:
+- `400` same field rules as setup; `errors.slug`: "your gym link can't be changed" if a different link is sent.
+- `403` not the owner.
+- `404` "set up your gym first" (token has no `gymId`).
+
+Which gym gets changed is taken **only** from the token's `gymId`.
+
+### `GET /api/app/gym/slug-available?slug=iron-house`: is this link free?
+Needs a staff token. `200` `{ "available": true }` or `{ "available": false }` (also `false` for a badly formed link).
+
+### System doors
+- `GET /api/ping` → `{ "app": "spotr", "status": "ok", "time": "…" }`: is the API alive? Open to everyone.
+- `GET /actuator/health` → `{ "status": "UP" }`: Spring's own health check (also checks the database). Open to everyone.
 
 ---
 
@@ -180,6 +501,7 @@ access token expired? → POST /refresh with the cookie → new access token + N
   - `problem()` checks what simple labels can't: an open day needs at least one range, at most two, closing after opening, no overlaps. It returns a friendly sentence ("the times on monday overlap") or nothing.
   - Times are text like `"05:30"`. **Why text:** `"05:30" < "11:00"` compares correctly as text, it's exactly what the browser's time picker gives, and there's no seconds or time-zone confusion.
   - `tidy()` empties the ranges of closed days so the saved JSON stays clean.
+  - `List<@Valid TimeRange>`: the `@Valid` sits on the **items** of the list, telling the checker "look inside each time range too". (Putting it on the list itself also worked but is deprecated.)
 - **`Gym`**: the entity for the `gyms` table. There is deliberately **no way to change `slug`** after it's created (grill Q14), so even a bug elsewhere can't change it. `@Version` catches two edits at the same moment.
 - **`GymRepository`**: database access; `existsBySlug` answers "is this link taken?".
 - **`GymDtos`**:
@@ -197,7 +519,7 @@ access token expired? → POST /refresh with the cookie → new access token + N
 ### Tests added in PRD-001
 - `PhoneNumbersTest`, `SignupRequestTest`: plain unit tests, no database, run in milliseconds.
 - `StaffAuthFlowTest`: drives the real API against the local SQL Server: sign-up cookie flags, duplicate email in any letter case, duplicate phone, 7-character password, same message for wrong email/password, refresh rotation, two devices with sign-out on one, and that the database holds only hashes.
-- `OpeningHoursTest`, `GymRequestTest`: the timing, link, PIN and UPI rules, as unit tests.
+- `OpeningHoursTest`, `GymRequestTest`: the timing, link, PIN and UPI rules, as unit tests, including that a bad time like `25:00` inside a range is caught.
 - `GymFlowTest`: setup without a UPI ID, `/me` before and after setup, a second gym refused, taken link, field errors, settings saving, the locked link, and **gym A's owner can never change gym B**.
 - `TestAccounts`: helpers for those tests. Test accounts use emails ending `@test.spotr`, and each test deletes exactly those rows afterwards. **Why:** the tests run on your real local database, so they must clean up only what they created.
 
@@ -296,6 +618,227 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T>
 
 ---
 
+## Every function, one line each
+
+A lookup list: every function and method written so far, what it does, and where it lives. The file-by-file sections above explain the *why*; this is the quick index. (Getters like `getName()` that only return a field are left out.)
+
+### Backend (`spotr-api/src/main/java/com/spotr/…`)
+
+**`SpotrApiApplication`**
+- `main(args)`: starts the whole backend.
+
+**`web/PingController`**
+- `ping()`: answers `GET /api/ping` with `{app, status, time}`.
+
+**`config/SecurityConfig`**
+- `securityFilterChain(http)`: the rules: CSRF off, stateless, `/api/auth/**` + ping + health open, `/api/app/**` needs `scope=staff`, JWT checking switched on.
+- `passwordEncoder()`: provides BCrypt for hashing and checking passwords.
+- `jwtKey(secret)`: turns `JWT_SECRET` (base64) into a signing key; refuses to start if it's under 32 bytes.
+- `jwtEncoder(key)`: the tool that **signs** new tokens (used by `JwtService.issue`).
+- `jwtDecoder(key)`: the tool that **checks** incoming tokens (used by Spring on every request).
+- `corsConfigurationSource(origins)`: which other web addresses may call the API (the Vite dev server).
+
+**`common/ApiException`**
+- `new ApiException(status, field, message)`: an expected error; `field` says which form field it belongs under (or null).
+- `badRequest(field, msg)` → 400, `unauthorized(msg)` → 401, `notFound(msg)` → 404, `conflict(field, msg)` → 409: short ways to make one.
+- `status()`, `field()`: read them back (used by the handler).
+
+**`common/ApiExceptionHandler`** (runs whenever a controller throws)
+- `handleApi(ex)`: our own `ApiException` → `ProblemDetail` with `detail`, plus `errors.{field}` when there is a field.
+- `handleInvalid(ex)`: failed `@Valid` checks → `400` with **every** bad field in `errors` (first message per field).
+- `handleUnreadable(ex)`: body that isn't valid JSON → `400 "that request couldn't be read"`.
+- `handleDuplicate(ex)`: the database refused a duplicate (unique index) → `409 "that already exists"`. A backstop for two identical requests at the same instant.
+
+**`common/PhoneNumbers`**
+- `isValid(raw)`: is it an Indian mobile (10 digits starting 6–9; spaces, dashes, `+91`/`91` allowed)?
+- `normalize(raw)`: returns `+91XXXXXXXXXX`, or throws if not valid.
+- `tenDigits(raw)` (private): strips everything but digits, drops a leading `91`, returns the 10 digits or null.
+
+**`common/IndianMobile`**
+- `@IndianMobile`: put on a request field to check it's an Indian mobile.
+- `Validator.isValid(value, ctx)`: does the check with `PhoneNumbers.isValid`; empty passes (use `@NotBlank` to require it).
+
+**`staff/Staff`** (entity, table `staff`)
+- `new Staff(name, email, phone, passwordHash, role)`: the only way to create one, so it's never half-filled.
+- `joinGym(gymId)`: links the owner to their gym at setup.
+
+**`staff/StaffRepository`** (Spring Data writes the SQL from the method name)
+- `findByEmail(email)`: the staff row for this email, if any.
+- `existsByEmail(email)`, `existsByPhone(phone)`: is it taken?
+- (inherited) `save`, `findById`.
+
+**`staff/StaffDto`**
+- `from(staff)`: copies the safe fields (no password hash) into what the web app receives.
+
+**`staff/MeController`**
+- `me(jwt)`: `GET /api/app/me`; loads the staff by the token's id and their gym from the database.
+
+**`auth/JwtService`**
+- `issue(staff)`: builds the claims (`sub`, `iat`, `exp` = now + 15 min, `scope`, `role`, `gymId` if any), signs with HS256, returns the token text.
+- `staffId(jwt)`: the staff id from a checked token (`sub`).
+- `gymId(jwt)`: the gym id from a checked token, or null before setup.
+- `role(jwt)`: `"OWNER"` (later also trainers).
+
+**`auth/RefreshToken`** (entity, table `staff_refresh_tokens`)
+- `new RefreshToken(staffId, tokenHash, expiresAt)`: one signed-in device.
+- `getStaffId()`: whose token it is.
+
+**`auth/RefreshTokenRepository`**
+- `findByTokenHash(hash)`: the row for a token.
+- `revokeIfActive(hash, now)`: in **one** SQL statement, marks the token used **only if** it's still unused and unexpired; returns 1 if it did, 0 if not.
+
+**`auth/RefreshTokenService`**
+- `ttl()`: 30 days (from `spotr.auth.refresh-ttl`), used for the cookie's `Max-Age`.
+- `issue(staffId)`: makes 32 random bytes, saves their hash with a 30-day expiry, returns the raw token (for the cookie).
+- `consume(raw)`: uses a token up (via `revokeIfActive`) and returns whose it was; otherwise `401 "please sign in again"`.
+- `revoke(raw)`: sign-out for this device; silently does nothing for an unknown token.
+- `hash(raw)`: SHA-256 of the token, as 64 hex characters.
+
+**`auth/AuthDtos`**
+- `SignupRequest(...)`: sign-up body; its compact constructor trims the name and lowercases the email **before** the rules are checked.
+- `SigninRequest(...)`: sign-in body; lowercases the email.
+- `AuthResponse(accessToken, staff)`: what sign-up/sign-in/refresh send back.
+- `Session(body, refreshToken)`: the response body plus the raw refresh token, passed from service to controller so the controller can set the cookie.
+
+**`auth/StaffAuthService`**
+- `signup(req)`: byte-length check, normalise phone, duplicate checks, BCrypt hash, save, then `sessionFor`.
+- `signin(req)`: find by email, `matches` the password, same 401 for both failures, then `sessionFor`.
+- `refresh(rawToken)`: `consume` the old token, load the staff, `sessionFor` (new access **and** refresh token).
+- `logout(rawToken)`: `revoke` it.
+- `sessionFor(staff)` (private): one place that makes the access token + refresh token pair.
+
+**`auth/StaffAuthController`**
+- `signup(req)`, `signin(req)`, `refresh(cookie)`, `logout(cookie)`: the four `/api/auth/staff/*` doors; `@Valid` checks bodies, `@CookieValue` reads `spotr_rt`.
+- `withCookie(status, session)` (private): the response with the body and the `Set-Cookie` header.
+- `cookie(value, maxAge)` (private): builds the cookie with `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`.
+
+**`gym/OpeningHours`** (record: `mon`…`sun`)
+- `Day(open, ranges)`: one weekday; a missing `ranges` becomes an empty list.
+- `TimeRange(from, to)`: `"HH:mm"` text, checked by a pattern.
+- `problem()`: returns the first rule broken ("add opening times for monday", "use at most two time ranges on…", "…closing time must be after opening time", "the times on … overlap") or null.
+- `tidy()`: a copy where closed days have no ranges.
+- `t(day)`, `days()` (private): helpers for `tidy` and `problem` (the latter pairs each day with its name, in week order).
+
+**`gym/Gym`** (entity, table `gyms`)
+- `new Gym(slug)`: the link is set once, here; there's no setter.
+- `setDetails(...)`: sets everything else (name, address, UPI, phone, hours JSON).
+
+**`gym/GymRepository`**
+- `existsBySlug(slug)`: is this link taken?
+
+**`gym/GymDtos`**
+- `GymRequest(...)`: setup/settings body; its compact constructor trims everything, lowercases the slug, and turns blanks into null.
+- `clean(s)` (private): trim, blank → null.
+- `GymDto(...)`: the gym as the web app sees it. `SlugAvailability(available)`: `{available}`.
+
+**`gym/GymService`**
+- `create(staffId, req)`: one gym per owner, slug required and free, `apply` the details, save, `joinGym`.
+- `update(gymId, req)`: loads the gym by the **token's** gym id, refuses a different slug, `apply`.
+- `find(gymId)`: the gym as a `GymDto`, or empty.
+- `slugAvailable(slug)`: well-formed and not taken.
+- `apply(gym, req, defaultPhone)` (private): checks the opening hours, picks the contact phone, stores the hours as JSON.
+- `toDto(gym)` (private): entity → `GymDto`, reading the hours back from JSON.
+
+**`gym/GymController`**
+- `create(jwt, req)`: `POST /api/app/gym`.
+- `update(jwt, req)`: `PUT /api/app/gym`; 404 if the token has no gym yet.
+- `slugAvailable(slug)`: `GET /api/app/gym/slug-available`.
+- `requireOwner(jwt)` (private): 403 unless the token's role is `OWNER`.
+
+### Frontend (`spotr-web/src/…`)
+
+**`main.tsx`**: finds `#root` and draws `<App />` inside `StrictMode`.
+
+**`App.tsx`**
+- `App()`: providers (React Query, `AuthProvider`, router) and the route table; `/setup` and `/app/*` are loaded lazily.
+
+**`lib/api.ts`**
+- `ApiError`: an error with `status`, `message` (the `detail`) and `errors` (field → message).
+- `setAccessToken(token)`: store or clear the access token in memory.
+- `setOnSessionLost(fn)`: register what to do when a refresh fails mid-use (`AuthProvider` uses it).
+- `refreshSession()`: `POST /auth/staff/refresh`; stores the new token; parallel calls share one request.
+- `api(path, init, retry)`: the one request function: adds `/api`, JSON header and Bearer token; on 401 refreshes once and retries; throws `ApiError` on failure; returns nothing for `204`.
+- `toApiError(res)` (private): reads a `ProblemDetail` body into an `ApiError` (falls back to "that didn't go through. try again?").
+
+**`lib/validation.ts`**
+- `isIndianMobile(raw)`: same rule as `PhoneNumbers.isValid`.
+- `isEmail(raw)`: "something@something.something".
+
+**`lib/useDebouncedValue.ts`**
+- `useDebouncedValue(value, ms)`: the value once it's stopped changing for `ms`.
+
+**`components/`**
+- `Wordmark({ size })`: `spotr.` in Outfit with the lime dot.
+- `Button({ variant, loading, … })`: 44px button; spinner and no clicks while `loading`.
+- `TextField({ label, error, helper, prefix, suffix, … })`: label, input, then error or helper; links them for screen readers with `useId`.
+
+**`features/auth/api.ts`**
+- `post(body)` (private): makes a `POST` request with a JSON body.
+- `useSignup()`, `useSignin()`: mutations that call sign-up / sign-in.
+- `logout()`: calls the logout door.
+- `useMe(enabled)`: query `['me']` → `GET /app/me`, remembered for 60 seconds.
+
+**`features/auth/useAuth.ts`**
+- `AuthContext`: where `AuthProvider` puts the sign-in state.
+- `useAuth()`: read it (`status`, `signedIn`, `signOut`); errors if used outside the provider.
+
+**`features/auth/AuthProvider.tsx`**
+- `restoreOnce()` (module): refresh once per page load, shared even if React runs the effect twice.
+- `AuthProvider({ children })`: holds `status`; on mount restores the session and registers `setOnSessionLost`.
+  - `signedIn(token)`: store the token, status → `signedIn`.
+  - `signOut()`: call logout, then clear the token and all cached data, status → `signedOut`.
+
+**`features/auth/guards.tsx`**
+- `FullPageSpinner()`: a centred spinner with "loading" for screen readers.
+- `LoadFailed({ retry })` (private): "that didn't go through. try again?" with a button.
+- `RootRedirect()`: `/` → `/app` or `/signin`.
+- `RequireSignedOut()`: lets signed-out people through; others → `/app`.
+- `RequireSignedIn({ gym })`: needs a sign-in, loads `/me`, then `gym="none"` (setup) or `gym="required"` (dashboard) decides between showing the page and redirecting.
+
+**`features/auth/` pages and pieces**
+- `AuthLayout({ title, children })`: wordmark + title column.
+- `PasswordField({ label, error, … })`: `TextField` with a show/hide eye button (`aria-pressed`).
+- `PasswordChecklist({ password })`: the two rules, ticked live with icon + words.
+- `SignUpPage()`: `check(form)` (same rules as the API) → `useSignup` → `signedIn` → `/setup`; server field errors go under fields. `set(key)` updates one field.
+- `SignInPage()`: blank checks → `useSignin` → `signedIn` → `/app`; a failure shows the server's sentence.
+
+**`features/gym/api.ts`**
+- `DAY_KEYS`, types `Gym`, `GymInput`, `OpeningHours`, `SLUG_PATTERN`: shapes and the link rule.
+- `useStoreGym()` (private): writes a saved gym into the cached `['me']` answer.
+- `useCreateGym()`, `useUpdateGym()`: `POST` / `PUT /app/gym`, then `useStoreGym`.
+- `useSlugAvailable(slug, enabled)`: query `['gym','slug-available',slug]`, only for well-formed links.
+
+**`features/gym/openingHours.ts`**
+- `DAY_NAMES`: `mon` → "monday", ….
+- `DEFAULT_HOURS`: mon–sat 05:30–11:00 and 16:00–22:00, sunday closed.
+- `hoursProblem(hours)`: the same checks as `OpeningHours.problem()`, returns a message or `''`.
+
+**`features/gym/OpeningHoursEditor.tsx`**
+- `OpeningHoursEditor({ value, onChange, error })`: the 7 rows; `setDay` updates one day, `copyMondayToAll` copies monday everywhere.
+- `DayRow({ name, day, onChange })` (private): switch (`role="switch"`), time ranges, "add a second time", remove button; `setRange` changes one time range, `toggle` opens with one default range or closes and clears.
+- `TimeInput({ label, value, onChange })` (private): a 44px `<input type="time">`.
+
+**`features/gym/GymForm.tsx`**
+- `suggestSlug(name)` (private): "Iron House!" → "iron-house".
+- `check(values, mode)` (private): all field rules, same as the API.
+- `GymForm({ mode, initial, … })`: the shared setup/settings form. Keeps `slugTouched` (stop auto-filling once the owner edits the link), asks `useSlugAvailable` 400ms after typing stops, shows "available." / "checking…" / "this link is taken", and in settings sends no slug.
+- `Section({ title, children })` (private): a titled group of fields.
+
+**`features/gym/SetupPage.tsx`**
+- `SetupPage()`: `GymForm` in setup mode, starting with the owner's phone and `DEFAULT_HOURS`; `submit` creates the gym, refreshes the token (to get `gymId`), opens `/app`.
+
+**`features/gym/GymSettingsPage.tsx`**
+- `GymSettingsPage()`: `GymForm` in settings mode filled from `/me`; `submit` updates and shows "saved".
+
+**`features/app-shell/`**
+- `AppShell()`: sidebar (≥1024px) or header + bottom nav, with the page (`<Outlet />`) in the middle.
+- `NavItems({ layout })`: draws `ITEMS`; items with a `to` are links (lime when active, "more" also lights up on settings pages); items without one are `aria-disabled` buttons with "soon".
+- `DashboardHome()`: gym name, `/g/<slug>` + "page coming soon", the UPI card while `upiId` is null, the "what's next" line.
+- `MorePage()`: "gym details" link; `handleSignOut` signs out and goes to `/signin`.
+- `AppRoutes()`: the `/app/...` routes inside `AppShell`.
+
+---
+
 ## The documents (`docs/`)
 
 | File | What it's for |
@@ -359,3 +902,13 @@ Newest at the bottom. Each entry: what was done, and why.
 - Extended `lib/api.ts` with the login token and the one-time silent refresh, instead of writing a second API helper.
 - Added `lucide-react` for icons (plan decision D6).
 - Checked in the browser at 375px and 1280px: a 7-character password refused, checklist ticking, bad PIN and UPI ID showing errors under their fields, reload staying signed in, `/app` before setup going back to setup, finishing setup without a UPI ID, the nudge, adding a UPI ID in settings (nudge gone), disabled nav items doing nothing, sign-out, the wrong-password message, sign-in with a capitalised email, and a silent refresh after swapping in a broken token. The test account was deleted afterwards.
+
+### 12. PRD-001 done (2026-12-24)
+- The user tried the app and confirmed PRD-001 as Done. Next up: PRD-002 (plans and members), which needs grilling first.
+
+### 13. EXPLAIN.md: login walkthrough, API reference, function index (2026-12-24)
+- Added "How login works, end to end" (the two tokens, seven journeys from sign-up to sign-out, what is inside a JWT, BCrypt vs SHA-256, how Spring handles a request), an "API reference" with real requests and responses captured from the running API, and "Every function, one line each".
+- Docs only; no code changed.
+
+### 14. Small fix: validation label on opening-hour ranges (2026-12-24)
+- Moved `@Valid` from the list to its items (`List<@Valid TimeRange>`) in `OpeningHours.Day`, which removes a deprecation warning from Hibernate Validator. Added a test proving a bad time inside a range is still caught. 29 backend tests pass.

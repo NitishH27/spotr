@@ -57,6 +57,13 @@ class GymRequestTest {
     }
 
     @Test
+    void badTimeInsideARangeIsCaught() {
+        GymRequest req = new GymRequest("Iron House", "iron-house", "12 MG Road", null, "Pune", "411001", null, null,
+            OpeningHoursTest.everyDay(OpeningHoursTest.open("25:00", "11:00")));
+        assertThat(badFields(req)).contains("openingHours.mon.ranges[0].from");
+    }
+
+    @Test
     void upiIdRules() {
         assertThat(badFields(request("iron-house", "411001", "irongym@okaxis"))).isEmpty();
         assertThat(badFields(request("iron-house", "411001", "iron.gym-1@ybl"))).isEmpty();

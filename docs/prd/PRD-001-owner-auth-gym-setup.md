@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In progress |
+| **Status** | Done (confirmed by user 2026-12-24) |
 | **Area** | both (api + web) |
 | **Created** | 2026-12-24 |
 | **Depends on** | none |
