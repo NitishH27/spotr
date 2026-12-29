@@ -36,8 +36,9 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/api/ping", "/api/auth/**").permitAll()
+                .requestMatchers("/actuator/health", "/api/ping", "/api/auth/**", "/api/public/**").permitAll()
                 .requestMatchers("/api/app/**").hasAuthority("SCOPE_staff")
+                .requestMatchers("/api/me", "/api/me/**").hasAuthority("SCOPE_member")   // PRD-004
                 .anyRequest().authenticated())
             // Checks "Authorization: Bearer <jwt>" on every request; a missing or bad token gives 401.
             .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));

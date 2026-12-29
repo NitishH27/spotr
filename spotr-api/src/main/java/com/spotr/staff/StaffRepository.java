@@ -12,4 +12,10 @@ public interface StaffRepository extends JpaRepository<Staff, UUID> {
     boolean existsByEmail(String email);
 
     boolean existsByPhone(String phone);
+
+    // SELECT * FROM staff WHERE id = ? AND gym_id = ?
+    Optional<Staff> findByIdAndGymId(UUID id, UUID gymId);
+
+    // SELECT * FROM staff WHERE gym_id = ? AND role = ? ORDER BY name
+    java.util.List<Staff> findAllByGymIdAndRoleOrderByNameAsc(UUID gymId, Staff.Role role);
 }

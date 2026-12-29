@@ -41,7 +41,7 @@ public class GymService {
         if (gyms.existsBySlug(req.slug())) {
             throw ApiException.conflict("slug", "this link is taken");
         }
-        Gym gym = new Gym(req.slug());
+        Gym gym = new Gym(req.slug(), newCheckinCode());
         apply(gym, req, owner.getPhone());
         gym = gyms.save(gym);
         owner.joinGym(gym.getId());
@@ -62,6 +62,44 @@ public class GymService {
     @Transactional(readOnly = true)
     public Optional<GymDto> find(UUID gymId) {
         return gymId == null ? Optional.empty() : gyms.findById(gymId).map(this::toDto);
+    }
+
+    /** The gym behind a public page link (PRD-007). Callers choose what to show; this DTO still has the UPI ID. */
+    @Transactional(readOnly = true)
+    public Optional<GymDto> findBySlug(String slug) {
+        return gyms.findBySlug(slug).map(this::toDto);
+    }
+
+    /** The gym's secret check-in code, for the poster (owner only). */
+    @Transactional(readOnly = true)
+    public String checkinCode(UUID gymId) {
+        return gyms.findById(gymId).orElseThrow(() -> ApiException.notFound("set up your gym first")).getCheckinCode();
+    }
+
+    /** A new check-in code: every printed poster with the old one stops working (PRD-005 Q5). */
+    @Transactional
+    public String regenerateCheckinCode(UUID gymId) {
+        Gym gym = gyms.findById(gymId).orElseThrow(() -> ApiException.notFound("set up your gym first"));
+        gym.setCheckinCode(newCheckinCode());
+        return gym.getCheckinCode();
+    }
+
+    /** For member check-in: which gym this code belongs to (empty if none). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<UUID> gymIdForCheckinCode(String code) {
+        return gyms.findByCheckinCode(code).map(Gym::getId);
+    }
+
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+    private static final String ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+    /** 10 random letters/digits: 36^10 ≈ 3.6 × 10^15 possibilities, so it can't be guessed. */
+    static String newCheckinCode() {
+        StringBuilder sb = new StringBuilder(10);
+        for (int i = 0; i < 10; i++) {
+            sb.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
+        }
+        return sb.toString();
     }
 
     @Transactional(readOnly = true)

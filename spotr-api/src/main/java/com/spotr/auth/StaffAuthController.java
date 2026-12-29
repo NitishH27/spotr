@@ -16,6 +16,8 @@ import com.spotr.auth.AuthDtos.AuthResponse;
 import com.spotr.auth.AuthDtos.Session;
 import com.spotr.auth.AuthDtos.SigninRequest;
 import com.spotr.auth.AuthDtos.SignupRequest;
+import com.spotr.trainer.TrainerDtos.AcceptRequest;
+import com.spotr.trainer.TrainerService;
 
 import jakarta.validation.Valid;
 
@@ -27,10 +29,18 @@ public class StaffAuthController {
 
     private final StaffAuthService auth;
     private final RefreshTokenService refreshTokens;
+    private final TrainerService trainerService;
 
-    public StaffAuthController(StaffAuthService auth, RefreshTokenService refreshTokens) {
+    public StaffAuthController(StaffAuthService auth, RefreshTokenService refreshTokens, TrainerService trainerService) {
         this.auth = auth;
         this.refreshTokens = refreshTokens;
+        this.trainerService = trainerService;
+    }
+
+    /** A trainer accepts an invite (PRD-006 §5.2): account created in the inviting gym, then signed in like sign-up. */
+    @PostMapping("/accept-invite")
+    ResponseEntity<AuthResponse> acceptInvite(@Valid @RequestBody AcceptRequest req) {
+        return withCookie(HttpStatus.CREATED, auth.startSession(trainerService.accept(req.token(), req.email(), req.password())));
     }
 
     @PostMapping("/signup")

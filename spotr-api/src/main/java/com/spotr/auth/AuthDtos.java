@@ -40,6 +40,6 @@ public final class AuthDtos {
     }
 
     /** What a successful sign-up/sign-in/refresh produces: the body, plus the refresh token for the cookie. */
-    record Session(AuthResponse body, String refreshToken) {
+    public record Session(AuthResponse body, String refreshToken) {
     }
 }

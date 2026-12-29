@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import type { Gym } from '../gym/api'
 
-export type Staff = { id: string; name: string; email: string; phone: string; role: 'OWNER' }
+export type Staff = { id: string; name: string; email: string; phone: string; role: 'OWNER' | 'TRAINER' }
 export type AuthResponse = { accessToken: string; staff: Staff }
 export type Me = { staff: Staff; gym: Gym | null }
 
@@ -26,4 +26,9 @@ export function logout() {
 /** The signed-in staff member and their gym (null until setup). */
 export function useMe(enabled = true) {
   return useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/app/me'), enabled, staleTime: 60_000 })
+}
+
+/** True for the gym owner, false for a trainer or while the role isn't known yet (PRD-006): screens hide what the API would refuse anyway. */
+export function useIsOwner(): boolean {
+  return useMe().data?.staff.role === 'OWNER'
 }

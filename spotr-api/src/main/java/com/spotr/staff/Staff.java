@@ -20,7 +20,7 @@ import jakarta.persistence.Table;
 @Table(name = "staff")
 public class Staff {
 
-    public enum Role { OWNER }
+    public enum Role { OWNER, TRAINER }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -38,6 +38,10 @@ public class Staff {
 
     @Enumerated(EnumType.STRING)
     private Role role;
+
+    private boolean active = true;   // turned-off staff can't sign in (PRD-006 Q4)
+
+    private String shifts;           // weekly shifts as OpeningHours JSON, trainers only (PRD-006 Q5)
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -63,6 +67,21 @@ public class Staff {
         this.gymId = gymId;
     }
 
+    /** A trainer who accepted an invite: already belongs to the inviting gym (PRD-006 §5.2). */
+    public static Staff trainer(String name, String email, String phone, String passwordHash, UUID gymId) {
+        Staff s = new Staff(name, email, phone, passwordHash, Role.TRAINER);
+        s.gymId = gymId;
+        return s;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public void setShifts(String shiftsJson) {
+        this.shifts = shiftsJson;
+    }
+
     public UUID getId() { return id; }
     public UUID getGymId() { return gymId; }
     public String getName() { return name; }
@@ -70,4 +89,6 @@ public class Staff {
     public String getPhone() { return phone; }
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
+    public boolean isActive() { return active; }
+    public String getShifts() { return shifts; }
 }

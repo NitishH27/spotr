@@ -59,6 +59,7 @@ public class StaffAuthService {
         Staff staff = staffRepository.findByEmail(req.email())
             .filter(s -> passwordEncoder.matches(req.password(), s.getPasswordHash()))
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, null, WRONG_CREDENTIALS));
+        requireActive(staff);
         return sessionFor(staff);
     }
 
@@ -67,11 +68,24 @@ public class StaffAuthService {
     public Session refresh(String refreshToken) {
         Staff staff = staffRepository.findById(refreshTokens.consume(refreshToken))
             .orElseThrow(() -> ApiException.unauthorized("please sign in again"));
+        requireActive(staff);
         return sessionFor(staff);
     }
 
     public void logout(String refreshToken) {
         refreshTokens.revoke(refreshToken);
+    }
+
+    /** Turned-off staff (PRD-006 Q4) can't sign in or refresh, so they're out within 15 minutes. */
+    private static void requireActive(Staff staff) {
+        if (!staff.isActive()) {
+            throw ApiException.unauthorized("your account is turned off. ask the gym owner.");
+        }
+    }
+
+    /** Starts a session for a staff member who just proved who they are (sign-up, sign-in, accepted invite). */
+    public Session startSession(Staff staff) {
+        return sessionFor(staff);
     }
 
     private Session sessionFor(Staff staff) {

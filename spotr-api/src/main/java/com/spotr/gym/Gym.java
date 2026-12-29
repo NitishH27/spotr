@@ -44,6 +44,10 @@ public class Gym {
 
     private String timezone = "Asia/Kolkata";
 
+    // secret code inside the check-in QR poster (PRD-005 Q5); never sent to members
+    @Column(name = "checkin_code")
+    private String checkinCode;
+
     @Column(name = "opening_hours")
     private String openingHoursJson;
 
@@ -62,8 +66,13 @@ public class Gym {
         // for JPA
     }
 
-    Gym(String slug) {
+    Gym(String slug, String checkinCode) {
         this.slug = slug;
+        this.checkinCode = checkinCode;
+    }
+
+    void setCheckinCode(String code) {
+        this.checkinCode = code;
     }
 
     void setDetails(String name, String addressLine, String area, String city, String pincode,
@@ -89,4 +98,5 @@ public class Gym {
     public String getContactPhone() { return contactPhone; }
     public String getTimezone() { return timezone; }
     String getOpeningHoursJson() { return openingHoursJson; }
+    public String getCheckinCode() { return checkinCode; }
 }

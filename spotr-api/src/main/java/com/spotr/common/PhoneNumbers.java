@@ -20,6 +20,17 @@ public final class PhoneNumbers {
         return "+91" + digits;
     }
 
+    /**
+     * For logs: "+919876543210" → "+91*****43210". Phone numbers never appear in full in logs (ARCHITECTURE.md §4).
+     * Plain asterisks, because the Windows console printed the first version's "•" dots as "?" (PRD-004 Q15).
+     */
+    public static String mask(String e164) {
+        if (e164 == null || e164.length() < 8) {
+            return "***";
+        }
+        return e164.substring(0, 3) + "*****" + e164.substring(e164.length() - 5);
+    }
+
     private static String tenDigits(String raw) {
         if (raw == null || !raw.matches("[+0-9\\s-]+")) {
             return null;
