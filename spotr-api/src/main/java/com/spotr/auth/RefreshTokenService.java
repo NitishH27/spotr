@@ -40,9 +40,7 @@ public class RefreshTokenService {
     /** Creates a new token for a device and returns the raw value (only time it exists outside the browser). */
     @Transactional
     public String issue(UUID staffId) {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String raw = newRawToken();
         tokens.save(new RefreshToken(staffId, hash(raw), Instant.now().plus(refreshTtl)));
         return raw;
     }
@@ -68,7 +66,15 @@ public class RefreshTokenService {
         }
     }
 
-    static String hash(String raw) {
+    /** 32 random bytes as URL-safe text: the value that goes in the cookie. Shared with member tokens (PRD-004 Q7). */
+    public static String newRawToken() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    /** SHA-256 of a raw token as 64 hex characters: the only form stored in the database. */
+    public static String hash(String raw) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);

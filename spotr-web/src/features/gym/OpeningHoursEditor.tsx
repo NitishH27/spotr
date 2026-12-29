@@ -56,9 +56,9 @@ function DayRow({ name, day, onChange }: { name: string; day: Day; onChange: (da
           onClick={toggle}
           className="flex min-h-11 items-center gap-2 text-sm text-text-muted"
         >
-          <span className={`relative h-6 w-10 rounded-full transition-colors duration-[120ms] ${day.open ? 'bg-fr' : 'bg-surface-2 shadow-border'}`}>
+          <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-[120ms] ${day.open ? 'bg-fr' : 'bg-surface-2 shadow-border'}`}>
             <span
-              className={`absolute top-1 size-4 rounded-full transition-transform duration-[120ms] ease-(--ease-enter) ${day.open ? 'translate-x-5 bg-on-fr' : 'translate-x-1 bg-text-muted'}`}
+              className={`absolute top-1 left-0 size-4 rounded-full transition-transform duration-[120ms] ease-(--ease-enter) ${day.open ? 'translate-x-5 bg-on-fr' : 'translate-x-1 bg-text-muted'}`}
             />
           </span>
           {day.open ? 'open' : 'closed'}

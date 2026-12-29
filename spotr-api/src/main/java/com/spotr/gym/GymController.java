@@ -13,11 +13,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.spotr.auth.JwtService;
-import com.spotr.common.ApiException;
 import com.spotr.gym.GymDtos.GymDto;
 import com.spotr.gym.GymDtos.GymRequest;
 import com.spotr.gym.GymDtos.SlugAvailability;
-import com.spotr.staff.Staff;
 
 import jakarta.validation.Valid;
 
@@ -34,27 +32,25 @@ public class GymController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     GymDto create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GymRequest req) {
-        requireOwner(jwt);
+        JwtService.requireOwner(jwt);
         return gymService.create(JwtService.staffId(jwt), req);
     }
 
     @PutMapping
     GymDto update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GymRequest req) {
-        requireOwner(jwt);
-        if (JwtService.gymId(jwt) == null) {
-            throw ApiException.notFound("set up your gym first");
-        }
-        return gymService.update(JwtService.gymId(jwt), req);
+        JwtService.requireOwner(jwt);
+        return gymService.update(JwtService.requireGymId(jwt), req);
+    }
+
+    /** A new check-in code for the QR poster (PRD-005 §5.1). Old posters stop working. */
+    @PostMapping("/checkin-code")
+    java.util.Map<String, String> regenerateCheckinCode(@AuthenticationPrincipal Jwt jwt) {
+        JwtService.requireOwner(jwt);
+        return java.util.Map.of("code", gymService.regenerateCheckinCode(JwtService.requireGymId(jwt)));
     }
 
     @GetMapping("/slug-available")
     SlugAvailability slugAvailable(@RequestParam String slug) {
         return new SlugAvailability(gymService.slugAvailable(slug));
-    }
-
-    private static void requireOwner(Jwt jwt) {
-        if (!Staff.Role.OWNER.name().equals(JwtService.role(jwt))) {
-            throw new ApiException(HttpStatus.FORBIDDEN, null, "only the gym owner can do this");
-        }
     }
 }

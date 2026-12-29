@@ -20,6 +20,9 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Behind a proxy, take the visitor's IP from X-Forwarded-For, but only when the proxy itself is on a private
+  # network (Tomcat's RemoteIpValve default), so a visitor can't fake their IP to dodge the per-IP limits.
+  forward-headers-strategy: native
 
 management:
   endpoints:

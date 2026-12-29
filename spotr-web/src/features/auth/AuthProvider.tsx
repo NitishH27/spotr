@@ -33,6 +33,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   const signedIn = (accessToken: string) => {
+    queryClient.clear() // a new person may be signing in on this device (e.g. a trainer joining on the owner's phone)
     setAccessToken(accessToken)
     setStatus('signedIn')
   }

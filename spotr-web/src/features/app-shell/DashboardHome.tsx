@@ -1,23 +1,83 @@
-import { ChevronRight, Info } from 'lucide-react'
+import { ChevronRight, ExternalLink, Info, UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useMe } from '../auth/api'
+import { formatRupees } from '../../lib/money'
+import { useFeeSummary } from '../fees/api'
+import { useToday } from '../attendance/api'
+import { useMemberSummary } from '../members/api'
+import { useLeadSummary } from '../leads/api'
 
-/** Dashboard home (grill Q12): gym name, public link (coming soon), UPI nudge while missing, what's next. */
+const CARDS = [
+  { key: 'active', label: 'active', status: 'ACTIVE', tone: 'text-ok' },
+  { key: 'expiring', label: 'expiring this week', status: 'EXPIRING', tone: 'text-warn' },
+  { key: 'expired', label: 'expired', status: 'EXPIRED', tone: 'text-danger' },
+] as const
+
+/** Dashboard home: gym name, public page link, new trial requests (PRD-007), member counts (PRD-002 Q16), check-ins, fees, UPI nudge. */
 export default function DashboardHome() {
   const gym = useMe().data?.gym
+  const summary = useMemberSummary()
+  const fees = useFeeSummary()
+  const checkins = useToday()
+  const leads = useLeadSummary()
   if (!gym) return null // the /app guard guarantees a gym
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-[28px] leading-[34px] font-semibold break-words">{gym.name}</h1>
-        <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+        <a href={`/g/${gym.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-text-muted underline-offset-4 hover:text-text hover:underline">
           <span className="break-all">
             {window.location.host}/g/{gym.slug}
           </span>
-          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-text-muted">page coming soon</span>
-        </p>
+          <ExternalLink className="size-4 shrink-0" absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />
+          <span className="sr-only">(opens your public page in a new tab)</span>
+        </a>
       </div>
+
+      {leads.data && leads.data.newCount > 0 ? (
+        <Link to="/app/leads" className="flex min-h-11 items-center gap-3 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
+          <UserPlus className="size-5 shrink-0 text-fr" absoluteStrokeWidth strokeWidth={2} aria-hidden="true" />
+          <span className="flex-1 font-medium"><span className="tabular-nums">{leads.data.newCount}</span> new trial {leads.data.newCount === 1 ? 'request' : 'requests'}</span>
+          <ChevronRight className="size-5 text-text-muted" absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />
+        </Link>
+      ) : null}
+
+      <ul className="grid grid-cols-3 gap-3">
+        {CARDS.map((card) => (
+          <li key={card.key}>
+            <Link
+              to={`/app/members?status=${card.status}`}
+              className="flex h-full flex-col gap-1 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover"
+            >
+              <span className={`font-display text-[28px] leading-[34px] font-semibold tabular-nums ${card.tone}`}>
+                {summary.data ? summary.data[card.key] : '–'}
+              </span>
+              <span className="text-sm text-text-muted">{card.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <Link to="/app/checkins" className="flex items-baseline gap-2 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
+        <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums text-fr">{checkins.data ? checkins.data.count : '–'}</span>
+        <span className="text-sm text-text-muted">checked in today</span>
+      </Link>
+
+      <ul className="grid grid-cols-2 gap-3">
+        <li>
+          <Link to="/app/fees?tab=collected" className="flex h-full flex-col gap-1 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
+            <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums">{fees.data ? formatRupees(fees.data.collectedMinor) : '–'}</span>
+            <span className="text-sm text-text-muted">collected this month</span>
+          </Link>
+        </li>
+        <li>
+          <Link to="/app/fees?tab=due" className="flex h-full flex-col gap-1 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
+            <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums text-warn">{fees.data ? formatRupees(fees.data.dueMinor) : '–'}</span>
+            <span className="text-sm text-text-muted">due{fees.data ? ` from ${fees.data.dueCount}` : ''}</span>
+          </Link>
+        </li>
+      </ul>
 
       {gym.upiId ? null : (
         <Link
@@ -29,8 +89,6 @@ export default function DashboardHome() {
           <ChevronRight className="size-5 text-text-muted" absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />
         </Link>
       )}
-
-      <p className="text-text-muted">what's next: members, plans and fees are on the way.</p>
     </div>
   )
 }

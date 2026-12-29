@@ -8,6 +8,9 @@ import SignUpPage from './features/auth/SignUpPage'
 
 const SetupPage = lazy(() => import('./features/gym/SetupPage'))
 const AppRoutes = lazy(() => import('./features/app-shell/AppRoutes'))
+const MemberArea = lazy(() => import('./features/member-area/MemberArea'))
+const JoinPage = lazy(() => import('./features/trainers/JoinPage'))
+const PublicGymPage = lazy(() => import('./features/public-page/PublicGymPage'))
 
 // 401s are handled by lib/api.ts (refresh once); retrying them again here would just repeat the failure.
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
@@ -30,6 +33,9 @@ export default function App() {
               <Route element={<RequireSignedIn gym="required" />}>
                 <Route path="/app/*" element={<AppRoutes />} />
               </Route>
+              <Route path="/me/*" element={<MemberArea />} />
+              <Route path="/join/:token" element={<JoinPage />} />
+              <Route path="/g/:slug" element={<PublicGymPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

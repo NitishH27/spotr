@@ -32,12 +32,12 @@ Draft  →  Grilling  →  Ready  →  Approved  →  In progress  →  Done
 | ID | Title | Status | Area | Depends on | File |
 |---|---|---|---|---|---|
 | PRD-001 | Owner sign-up and gym setup | Done (2026-12-24) | api + web | — | [PRD-001](prd/PRD-001-owner-auth-gym-setup.md) |
-| PRD-002 | Plans and members | Draft (outline) | api + web | 001 | — |
-| PRD-003 | Fees and renewals | Draft (outline) | api + web | 002 | — |
-| PRD-004 | Member login and member page | Draft (outline) | api + web | 002, 003 | — |
-| PRD-005 | Attendance | Draft (outline) | api + web | 004 | — |
-| PRD-006 | Trainers | Draft (outline) | api + web | 001, 002 | — |
-| PRD-007 | Public gym page and trials | Draft (outline) | api + web | 002 | — |
+| PRD-002 | Plans and members | Done (2026-12-29) | api + web | 001 | [PRD-002](prd/PRD-002-plans-members.md) |
+| PRD-003 | Fees and renewals | Built, waiting for user review | api + web | 002 | [PRD-003](prd/PRD-003-fees-renewals.md) |
+| PRD-004 | Member login and member page | Built, waiting for user review | api + web | 002, 003 | [PRD-004](prd/PRD-004-member-login.md) |
+| PRD-005 | Attendance | Built, waiting for user review | api + web | 004 | [PRD-005](prd/PRD-005-attendance.md) |
+| PRD-006 | Trainers | Built, waiting for user review | api + web | 001, 002 | [PRD-006](prd/PRD-006-trainers.md) |
+| PRD-007 | Public gym page and trials | Built, waiting for user review | api + web | 001, 002 | [PRD-007](prd/PRD-007-public-page-trials.md) |
 | PRD-008 | Forgot password | Draft (outline) | api + web | 001 | — |
 
 ### Outlines (become full PRDs when we get to them)
@@ -46,7 +46,7 @@ Draft  →  Grilling  →  Ready  →  Approved  →  In progress  →  Done
 - **PRD-004 Member login and member page:** phone + OTP (SMS provider and DLT registration to decide), member's plan, days left, "renew now" UPI link, payment history.
 - **PRD-005 Attendance:** gym QR poster; member scans it from their page to check in; today's check-ins; members inactive for X days.
 - **PRD-006 Trainers:** staff accounts with roles, trainer schedules, personal-training packages and sessions.
-- **PRD-007 Public gym page and trials:** `/g/<gym-slug>` with plans, timings and photos; free-trial booking form; leads list for the owner.
+- **PRD-007 Public gym page and trials:** `/g/<gym-slug>` with plans and timings (photos later); free-trial request form; leads list for the owner.
 - **PRD-008 Forgot password:** owner/staff password reset by email.
 
 ### Later (not yet PRDs)

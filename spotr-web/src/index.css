@@ -44,6 +44,11 @@
     outline: 2px solid var(--color-fr);
     outline-offset: 2px;
   }
+  /* check-in success: a quick scale-and-fade (THEME.md §8); the rule below shortens it for reduced motion */
+  @keyframes checkin {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

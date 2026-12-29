@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -13,6 +14,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import com.spotr.common.ApiException;
 import com.spotr.staff.Staff;
 
 /**
@@ -47,6 +49,28 @@ public class JwtService {
         return encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }
 
+    /**
+     * A member's access token (PRD-004 Q6): sub = member id, scope = "member", gymId. Same 15 minutes and signing
+     * key as staff tokens; the scope keeps it out of /api/app and staff tokens out of /api/me.
+     */
+    public String issueMember(UUID memberId, UUID gymId) {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+            .subject(memberId.toString())
+            .issuedAt(now)
+            .expiresAt(now.plus(accessTtl))
+            .claim("scope", "member")
+            .claim(GYM_ID, gymId.toString())
+            .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    /** The member id of a member token (its subject). */
+    public static UUID memberId(Jwt jwt) {
+        return UUID.fromString(jwt.getSubject());
+    }
+
     public static UUID staffId(Jwt jwt) {
         return UUID.fromString(jwt.getSubject());
     }
@@ -59,5 +83,21 @@ public class JwtService {
 
     public static String role(Jwt jwt) {
         return jwt.getClaimAsString("role");
+    }
+
+    /** Stops the request with 403 unless the caller is the gym owner. */
+    public static void requireOwner(Jwt jwt) {
+        if (!Staff.Role.OWNER.name().equals(role(jwt))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "only the gym owner can do this");
+        }
+    }
+
+    /** The caller's gym id, or 404 "set up your gym first" when the token has none yet. */
+    public static UUID requireGymId(Jwt jwt) {
+        UUID gymId = gymId(jwt);
+        if (gymId == null) {
+            throw ApiException.notFound("set up your gym first");
+        }
+        return gymId;
     }
 }

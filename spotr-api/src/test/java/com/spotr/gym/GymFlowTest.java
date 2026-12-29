@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,11 +13,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.spotr.TestAccounts;
-import com.spotr.auth.StaffAuthController;
+import com.spotr.TestAccounts.Owner;
 
 /** Gym setup, settings and tenancy against the local SQL Server (PRD-001 §5.8–5.11, §6). */
 @SpringBootTest
@@ -35,33 +32,15 @@ class GymFlowTest {
     }
 
     static String slug() {
-        return "test-" + ThreadLocalRandom.current().nextLong(1_000_000_000L);
+        return TestAccounts.randomSlug();
     }
 
     static String gymJson(String name, String slug, String upiId) {
-        String day = "{\"open\":true,\"ranges\":[{\"from\":\"05:30\",\"to\":\"11:00\"},{\"from\":\"16:00\",\"to\":\"22:00\"}]}";
-        String closed = "{\"open\":false,\"ranges\":[]}";
-        return """
-            {"name":"%s",%s"addressLine":"12 MG Road","area":"","city":"Pune","pincode":"411001",
-             %s"openingHours":{"mon":%s,"tue":%s,"wed":%s,"thu":%s,"fri":%s,"sat":%s,"sun":%s}}"""
-            .formatted(name, slug == null ? "" : "\"slug\":\"" + slug + "\",",
-                upiId == null ? "" : "\"upiId\":\"" + upiId + "\",",
-                day, day, day, day, day, day, closed);
-    }
-
-    /** A signed-up owner who has finished setup, holding a refreshed token that carries their gym id. */
-    record Owner(String token, String slug) {
+        return TestAccounts.gymJson(name, slug, upiId);
     }
 
     Owner ownerWithGym(String gymName) throws Exception {
-        MockHttpServletResponse signup = TestAccounts.signup(mvc);
-        String slug = slug();
-        mvc.perform(post("/api/app/gym").header("Authorization", "Bearer " + TestAccounts.accessToken(signup))
-                .contentType(MediaType.APPLICATION_JSON).content(gymJson(gymName, slug, null)))
-            .andExpect(status().isCreated());
-        MockHttpServletResponse refreshed = mvc.perform(post("/api/auth/staff/refresh")
-            .cookie(signup.getCookie(StaffAuthController.COOKIE))).andReturn().getResponse();
-        return new Owner(TestAccounts.accessToken(refreshed), slug);
+        return TestAccounts.ownerWithGym(mvc, gymName);
     }
 
     @Test

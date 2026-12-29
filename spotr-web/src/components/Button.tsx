@@ -2,7 +2,7 @@ import { LoaderCircle } from 'lucide-react'
 import type { ButtonHTMLAttributes } from 'react'
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   loading?: boolean
 }
 
@@ -11,6 +11,8 @@ const VARIANTS = {
   primary: 'bg-fr text-on-fr font-semibold hover:brightness-95',
   secondary: 'bg-surface-2 text-text font-medium border border-transparent shadow-border hover:shadow-border-hover',
   ghost: 'text-text-muted font-medium hover:bg-surface-2 hover:text-text',
+  // destructive actions (archive): red text, no fill (THEME.md §9)
+  danger: 'text-danger font-medium hover:bg-surface-2',
 }
 
 /** A 44px-tall button. While {@code loading}, it shows a spinner and ignores clicks. */
