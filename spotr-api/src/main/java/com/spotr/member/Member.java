@@ -17,6 +17,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import com.spotr.common.Colours;
+
 /** A person who trains at one gym (table `members`). Their plans live in `memberships`. */
 @Entity
 @Table(name = "members")
@@ -44,6 +46,9 @@ public class Member {
     private String notes;
     private boolean archived;
 
+    @jakarta.persistence.Embedded
+    private Colours colours;           // personal colours (PRD-010), null = use the gym's
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
@@ -70,6 +75,12 @@ public class Member {
         this.dateOfBirth = dateOfBirth;
         this.emergencyPhone = emergencyPhone;
         this.notes = notes;
+    }
+
+    public Colours getColours() { return Colours.orNone(colours); }
+
+    void setColours(Colours colours) {
+        this.colours = colours;
     }
 
     void setArchived(boolean archived) {

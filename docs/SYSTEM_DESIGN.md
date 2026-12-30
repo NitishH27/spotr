@@ -77,6 +77,8 @@ Items move from here into the tables below, as `live`, once built and verified.
 | `Button` | button props + `variant?: 'primary' \| 'secondary' \| 'ghost' \| 'danger'`, `loading?` | `components/Button.tsx` | live | 44px; spinner + disabled while loading; type defaults to `button` |
 | `TextField` | input props + `label`, `error?`, `helper?`, `prefix?`, `suffix?` | `components/TextField.tsx` | live | label above, error/helper below, `aria-describedby`; 16px text |
 | `SelectField` | select props + `label`, `error?`, `helper?` | `components/SelectField.tsx` | live | dropdown with the `TextField` layout |
+| `ThemeSwitch` | none | `components/ThemeSwitch.tsx` | live | "appearance: system · light · dark"; on the more page and the member page (PRD-009) |
+| `ColourSettings` | `value`, `fallback`, `saving`, `saved`, `error`, `resetLabel`, `onSave` | `components/ColourSettings.tsx` | live | free picker, suggestions, light/dark preview (PRD-010); gym settings, more page, member page |
 | `QrImage` (was `UpiQr`) | `link`, `label` | `components/QrImage.tsx` | live | QR (black on white) via `qrcode`; **use for any QR** (UPI, check-in poster) |
 
 ### 2.3 Feature components (`features/<feature>/`)
@@ -135,6 +137,7 @@ Items move from here into the tables below, as `live`, once built and verified.
 | `inviteInfo(token)`, `acceptInvite(...)` (plain functions) | `['invite', token]` | public invite endpoints | `features/trainers/api.ts` | live |
 | `usePublicGym(slug)`, `useRequestTrial(slug)` | `['public-gym', slug]` | `/api/public/gyms/{slug}`, `/trials` | `features/public-page/api.ts` | live |
 | `useLeads(filter)`, `useLeadSummary`, `useSetLeadStatus` | `['leads', filter]`, `['leads','summary']` | `/api/app/leads…` | `features/leads/api.ts` | live |
+| `useSaveGymColours`, `useSaveMyColours`, `useSaveMemberColours` | mutations → `['me']` / `['member-home']` | the 3 colour endpoints | `features/gym/api.ts`, `features/auth/api.ts`, `features/member-area/api.ts` | live |
 
 ### 2.5 Helpers (`lib/` and feature helpers)
 | Function | Signature | Does | File | Status |
@@ -153,6 +156,9 @@ Items move from here into the tables below, as `live`, once built and verified.
 | `upiAmount`, `upiLink` | paise → "600.00"; UPI deep link | **the only place UPI links are built** | `lib/upi.ts` (+ tests) | live |
 | `whatsappLink`, `dueMessage`, `endingMessage`, `expiredMessage` | wa.me link + reminder texts | **the only place reminder wording lives** | `lib/whatsapp.ts` (+ tests) | live |
 | `missYouMessage` | "we miss you" text | for inactive members | `lib/whatsapp.ts` (+ test) | live |
+| `readTheme`, `saveTheme`, `resolveTheme`, `applyTheme`, `followSystemTheme` | | theme choice on this device (`localStorage["spotr-theme"]`), system follows the device live; `index.html` has the same rules inline to avoid a flash | `lib/theme.ts` (+ test) | live |
+| `contrast`, `readableOn`, `onColour`, `accentOn` (button text, Q10), `fillFor` (one-tap fix, Q11), `suggestAccents`, `resolveColours`, `cssVars`, `PREVIEW`, `DEFAULT_PICK` | | colour maths and "which colours win" (PRD-010) | `lib/colours.ts` (+ test) | live |
+| `useBrandColours(personal, gym)`, `setActiveColours` | | shows these colours while a screen is open | `lib/useBrandColours.ts`, `lib/theme.ts` | live |
 | `trialMessage` | trial follow-up text | for trial requests (PRD-007) | `lib/whatsapp.ts` (+ test) | live |
 | `readBody` | | JSON or undefined for an empty body; used by `api()` | `lib/api.ts` (+ test) | live |
 
@@ -162,10 +168,10 @@ Items move from here into the tables below, as `live`, once built and verified.
 ### 2.7 Design tokens (`index.css`, mirrors THEME.md)
 | Group | Tokens | Status |
 |---|---|---|
-| Colours | `ink`, `surface`, `surface-2`, `line`, `text`, `text-muted`, `text-faint`, `fr`, `on-fr`, `ok`, `warn`, `danger`, `info` | live |
+| Colours | `ink`, `surface`, `surface-2`, `line`, `text`, `text-muted`, `text-faint`, `fr` (lime fill), `on-fr`, `accent` (lime as text/icon/focus ring, PRD-009), `ok`, `warn`, `danger`, `info`; **dark and light values** from the master table in THEME.md §2; light = `:root[data-theme="light"]` overrides | live |
 | Fonts | `font-display` (Outfit), `font-sans` (Work Sans) | live |
 | Radius | `rounded-sm` 8, `rounded-md` 12, `rounded-lg` 16, `rounded-xl` 24 | live |
-| Shadows | `shadow-border`, `shadow-border-hover` | live |
+| Shadows | `shadow-border`, `shadow-border-hover`, `shadow-fr` (ring on lime fills, light only) | live |
 | Easing | `--ease-enter`, `--ease-exit` | live |
 
 ---
@@ -220,6 +226,9 @@ Items move from here into the tables below, as `live`, once built and verified.
 | GET | `/api/public/gyms/{slug}` | `lead.LeadController.publicPage` | public | live | PRD-007 |
 | POST | `/api/public/gyms/{slug}/trials` | `lead.LeadController.requestTrial` | public (honeypot + daily limits) | live | PRD-007 |
 | GET / PUT | `/api/app/leads?status=`, `/api/app/leads/summary`, `/api/app/leads/{id}/status` | `lead.LeadController` | owner token | live | PRD-007 |
+| PUT | `/api/app/gym/colours` | `gym.GymController.colours` | owner token | live | PRD-010 |
+| PUT | `/api/app/me/colours` | `staff.MeController.setColours` | staff token (self) | live | PRD-010 |
+| PUT | `/api/me/colours` | `member.MemberHomeController.setColours` | member token (self) | live | PRD-010 |
 | — | (PRD-006) member list/summary/detail, plans list, desk check-in/undo, today | now **owner or trainer** | staff token | live | PRD-006 |
 
 ### 3.2 Services
@@ -245,6 +254,8 @@ Items move from here into the tables below, as `live`, once built and verified.
 | `lead.LeadService` | `publicPage`, `requestTrial(slug, req, ip)` (honeypot, 3/phone/gym, 10/IP per day), `list`, `setStatus`, `summary` | live | public page never shows UPI ID or check-in code |
 | `member.MemberService` (review fix) | + `membershipOn(gymId, memberId, day)`, `membershipForUpdate` | live | check-in uses the running plan; payments lock the plan row |
 | `gym.GymService` (PRD-007) | + `findBySlug` | live | returns the full `GymDto`; callers pick what to show |
+| `gym.GymService` (PRD-010) | + `setColours(gymId, colours)` | live | |
+| `member.MemberService` (PRD-010) | + `setColours(gymId, memberId, colours)` | live | |
 | `auth.StaffAuthService` (PRD-006) | `startSession(staff)`; signin/refresh refuse turned-off staff | live | |
 | `gym.GymService` (PRD-005) | `checkinCode`, `regenerateCheckinCode`, `gymIdForCheckinCode`, static `newCheckinCode` | live | the code never goes to members via GymDto |
 | `member.MemberService` (PRD-005) | `member`, `latestMembership`, `inactive`; detail/home now carry `lastVisit`, `visitsThisMonth`, `checkedInToday` | live | |
@@ -292,6 +303,7 @@ Items move from here into the tables below, as `live`, once built and verified.
 | `staff.Staff` (PRD-006) | role `TRAINER`, `active`, `shifts` (OpeningHours JSON) | live |
 | `trainer.TrainerInvite` | `trainer_invites` | live |
 | `lead.Lead` (+ enum `LeadStatus`: `NEW`, `CONTACTED`, `JOINED`, `LOST`) | `leads` | live |
+| `common.Colours` (`@Embeddable` record) | 4 columns on `gyms`, `staff`, `members`; also the request/response body | live |
 | `pt.PtPackage`, `pt.PtSession` | `pt_packages`, `pt_sessions` | live |
 | `payment.Payment` (PRD-006) | + `ptPackageId`; `forPtPackage(...)` | live |
 | `gym.Gym` (PRD-005) | + `checkinCode` | live |
@@ -365,6 +377,7 @@ Items move from here into the tables below, as `live`, once built and verified.
 | V7 | `V7__trainers_pt.sql` | staff role/active/shifts; `trainer_invites`, `pt_packages`, `pt_sessions`; payments → membership **or** PT package | live |
 | V8 | `V8__leads.sql` | `leads` + two indexes | live |
 | V9 | `V9__request_ip.sql` | `request_ip` on `member_otps` and `leads` + indexes (per-IP limits) | live |
+| V10 | `V10__colours.sql` | `light_main`, `light_accent`, `dark_main`, `dark_accent` + CHECKs on `gyms`, `staff`, `members` | live |
 
 ### 4.2 Tables
 | Table | Purpose | Key columns | Created in | Status |
@@ -410,6 +423,7 @@ Items move from here into the tables below, as `live`, once built and verified.
 | `ck_payments_amount`, `ck_payments_method`, `ck_payments_void` | payments | amount > 0; UPI/CASH; void fields all-or-none | check | V4 |
 | `ix_member_otps_phone_created` | member_otps | (phone, created_at DESC) | index (latest code, hourly count) | V5 |
 | `ix_member_otps_ip_created`, `ix_leads_ip_created` | member_otps, leads | (request_ip, created_at) | index (per-IP limits) | V9 |
+| `ck_{gyms,staff,members}_{light,dark}_{main,accent}` | gyms, staff, members | `#` + 6 hex digits | check | V10 |
 | `ux_member_refresh_tokens_token_hash`, `ix_member_refresh_tokens_member_id` | member_refresh_tokens | token_hash; member_id | unique; index (FK, cascade) | V5 |
 | `ux_gyms_checkin_code` | gyms | checkin_code | unique | V6 |
 | `ux_check_ins_member_day` | check_ins | (member_id, checked_in_on) | unique (one per day) | V6 |

@@ -16,7 +16,7 @@ export default function SelectField({ label, error, helper, className = '', chil
         {...select}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || helper ? noteId : undefined}
-        className={`min-h-11 rounded-sm border bg-surface-2 px-3 text-base text-text [color-scheme:dark] ${error ? 'border-danger' : 'border-text-faint'}`}
+        className={`min-h-11 rounded-sm border bg-surface-2 px-3 text-base text-text ${error ? 'border-danger' : 'border-text-faint'}`}
       >
         {children}
       </select>

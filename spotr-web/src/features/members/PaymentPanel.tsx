@@ -95,7 +95,7 @@ function QrBox({ membership, gym }: { membership: Membership; gym: Gym }) {
   if (!gym.upiId) {
     return (
       <p className="text-sm text-text-muted">
-        <Link to="/app/settings/gym" className="font-medium text-fr underline-offset-4 hover:underline">add your UPI ID</Link> in settings to show a QR.
+        <Link to="/app/settings/gym" className="font-medium text-accent underline-offset-4 hover:underline">add your UPI ID</Link> in settings to show a QR.
       </p>
     )
   }
@@ -133,7 +133,7 @@ function RecordForm({ memberId, membership, onDone }: { memberId: string; member
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-lg border border-transparent bg-surface-2 p-4 shadow-border">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-xl border border-transparent bg-surface-2 p-4 shadow-border">
       <TextField label="amount" prefix="₹" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={errors.amountMinor} />
       <div className="flex gap-2" role="group" aria-label="payment method">
         {(['UPI', 'CASH'] as const).map((m) => (
@@ -142,13 +142,13 @@ function RecordForm({ memberId, membership, onDone }: { memberId: string; member
             type="button"
             aria-pressed={method === m}
             onClick={() => setMethod(m)}
-            className={`min-h-11 rounded-md px-4 text-sm font-medium ${method === m ? 'bg-fr text-on-fr' : 'bg-surface text-text-muted hover:text-text'}`}
+            className={`min-h-11 rounded-md px-4 text-sm font-medium ${method === m ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface text-text-muted hover:text-text'}`}
           >
             {m === 'UPI' ? 'UPI' : 'cash'}
           </button>
         ))}
       </div>
-      <TextField label="paid on" type="date" value={paidOn} max={gymToday()} onChange={(e) => setPaidOn(e.target.value)} error={errors.paidOn} className="[&_input]:[color-scheme:dark]" />
+      <TextField label="paid on" type="date" value={paidOn} max={gymToday()} onChange={(e) => setPaidOn(e.target.value)} error={errors.paidOn} />
       <TextField label="note (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="gpay ref, part payment…" />
       {errors.general ? <p role="alert" className="text-sm text-danger">{errors.general}</p> : null}
       <div className="flex gap-3">

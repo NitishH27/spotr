@@ -27,7 +27,7 @@ export default function MemberDetailsFields({ value, onChange, errors, children 
             <option value="OTHER">other</option>
             <option value="UNSPECIFIED">prefer not to say</option>
           </SelectField>
-          <TextField label="date of birth" type="date" value={value.dateOfBirth} onChange={set('dateOfBirth')} error={errors.dateOfBirth} className="[&_input]:[color-scheme:dark]" />
+          <TextField label="date of birth" type="date" value={value.dateOfBirth} onChange={set('dateOfBirth')} error={errors.dateOfBirth} />
           <TextField label="emergency contact" type="tel" inputMode="numeric" prefix="+91" value={value.emergencyPhone.replace(/^\+91/, '')} onChange={set('emergencyPhone')} error={errors.emergencyPhone} />
           <div className="flex flex-col gap-1.5">
             <label htmlFor={notesId} className="text-sm font-medium text-text-muted">notes</label>

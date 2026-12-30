@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import type { Me } from '../auth/api'
+import type { Colours } from '../../lib/colours'
 
 export type TimeRange = { from: string; to: string }
 export type Day = { open: boolean; ranges: TimeRange[] }
@@ -20,6 +21,7 @@ export type Gym = {
   contactPhone: string
   timezone: string
   openingHours: OpeningHours
+  colours: Colours   // the gym's brand colours (PRD-010)
 }
 
 /** What setup and settings send. Blank optional fields are sent as empty and become null on the server. */
@@ -47,6 +49,15 @@ export function useCreateGym() {
   const storeGym = useStoreGym()
   return useMutation({
     mutationFn: (input: GymInput) => api<Gym>('/app/gym', { method: 'POST', body: JSON.stringify(input) }),
+    onSuccess: storeGym,
+  })
+}
+
+/** The gym's brand colours (owner, PRD-010). */
+export function useSaveGymColours() {
+  const storeGym = useStoreGym()
+  return useMutation({
+    mutationFn: (colours: Colours) => api<Gym>('/app/gym/colours', { method: 'PUT', body: JSON.stringify(colours) }),
     onSuccess: storeGym,
   })
 }

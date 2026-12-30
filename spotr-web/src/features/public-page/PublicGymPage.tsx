@@ -5,6 +5,7 @@ import Button from '../../components/Button'
 import TextField from '../../components/TextField'
 import Wordmark from '../../components/Wordmark'
 import { ApiError } from '../../lib/api'
+import { useBrandColours } from '../../lib/useBrandColours'
 import { addDays, formatDuration, gymToday } from '../../lib/dates'
 import { formatRupees } from '../../lib/money'
 import { isIndianMobile } from '../../lib/validation'
@@ -42,6 +43,7 @@ export default function PublicGymPage() {
 }
 
 function GymPage({ gym }: { gym: PublicGym }) {
+  useBrandColours(null, gym.colours) // the gym's brand, whoever is looking (PRD-010)
   const today = gymToday()
   const todayKey = dayKeyOf(today)
   const open = openNow(gym.openingHours)
@@ -56,11 +58,11 @@ function GymPage({ gym }: { gym: PublicGym }) {
           <span className="text-text-muted tabular-nums">· today {hoursText(gym.openingHours, todayKey)}</span>
         </p>
         <div className="flex flex-wrap gap-2 pt-2">
-          <a href={`tel:${gym.contactPhone}`} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
+          <a href={`tel:${gym.contactPhone}`} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-transparent bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
             <Phone {...icon} />
             call
           </a>
-          <a href={whatsappLink(gym.contactPhone, `hi! I saw ${gym.name} on spotr.`)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
+          <a href={whatsappLink(gym.contactPhone, `hi! I saw ${gym.name} on spotr.`)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md border border-transparent bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
             <MessageCircle {...icon} />
             WhatsApp
           </a>
@@ -133,14 +135,14 @@ function TrialForm({ gym, today }: { gym: PublicGym; today: string }) {
   if (sentTo) {
     return (
       <section role="status" className="flex flex-col gap-2 rounded-lg border border-transparent bg-surface p-5 shadow-border">
-        <h2 className="font-display text-xl leading-7 font-semibold text-fr">done!</h2>
+        <h2 className="font-display text-xl leading-7 font-semibold text-accent">done!</h2>
         <p>{gym.name} will call you on <span className="tabular-nums">+91 {sentTo.slice(0, 5)} {sentTo.slice(5)}</span> to fix a time.</p>
       </section>
     )
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-transparent bg-surface p-5 shadow-border">
+    <section className="flex flex-col gap-4 rounded-[28px] border border-transparent bg-surface p-5 shadow-border">
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-xl leading-7 font-semibold">try it free</h2>
         <p className="text-sm text-text-muted">leave your number and {gym.name} will call you to fix a time.</p>
@@ -148,7 +150,7 @@ function TrialForm({ gym, today }: { gym: PublicGym; today: string }) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <TextField label="your name" autoComplete="name" value={name} maxLength={50} onChange={(e) => setName(e.target.value)} error={errors.name} />
         <TextField label="mobile number" type="tel" inputMode="numeric" autoComplete="tel-national" prefix="+91" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
-        <TextField label="which day?" type="date" min={today} max={lastDay} value={day} onChange={(e) => setDay(e.target.value)} error={errors.preferredDate} className="[color-scheme:dark]" />
+        <TextField label="which day?" type="date" min={today} max={lastDay} value={day} onChange={(e) => setDay(e.target.value)} error={errors.preferredDate} />
         <TextField label="anything we should know? (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} error={errors.note} helper="e.g. evenings work best" />
         <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
           <label>

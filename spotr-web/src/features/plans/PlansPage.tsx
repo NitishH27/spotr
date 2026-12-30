@@ -18,7 +18,7 @@ export default function PlansPage() {
         <h1 className="font-display text-[28px] leading-[34px] font-semibold">plans</h1>
         <Link
           to="/app/plans/new"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-fr ps-3.5 pe-4 font-semibold text-on-fr hover:brightness-95"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-fr shadow-fr ps-3.5 pe-4 font-semibold text-on-fr hover:brightness-95"
         >
           <Plus className="size-5" absoluteStrokeWidth strokeWidth={2} aria-hidden="true" />
           add plan

@@ -56,7 +56,7 @@ function DayRow({ name, day, onChange }: { name: string; day: Day; onChange: (da
           onClick={toggle}
           className="flex min-h-11 items-center gap-2 text-sm text-text-muted"
         >
-          <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-[120ms] ${day.open ? 'bg-fr' : 'bg-surface-2 shadow-border'}`}>
+          <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-[120ms] ${day.open ? 'bg-fr shadow-fr' : 'bg-surface-2 shadow-border'}`}>
             <span
               className={`absolute top-1 left-0 size-4 rounded-full transition-transform duration-[120ms] ease-(--ease-enter) ${day.open ? 'translate-x-5 bg-on-fr' : 'translate-x-1 bg-text-muted'}`}
             />
@@ -109,7 +109,7 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="min-h-11 min-w-0 flex-1 rounded-sm border border-text-faint bg-surface-2 px-3 text-base text-text tabular-nums [color-scheme:dark] sm:flex-none"
+      className="min-h-11 min-w-0 flex-1 rounded-sm border border-text-faint bg-surface-2 px-3 text-base text-text tabular-nums sm:flex-none"
     />
   )
 }

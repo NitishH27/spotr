@@ -55,7 +55,7 @@ export default function MembershipFields({ plans, value, onChange, allowNone, er
                 </span>
               ) : undefined
             }
-            className="[&_input]:[color-scheme:dark]"
+           
           />
           <details open={Boolean(value.joiningFee || value.discount || errors.joiningFeeMinor || errors.discountMinor)}>
             <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-text-muted">add joining fee or discount</summary>
@@ -73,7 +73,7 @@ export default function MembershipFields({ plans, value, onChange, allowNone, er
                   type="button"
                   aria-pressed={value.payNow && value.payMethod === method}
                   onClick={() => onChange({ ...value, payNow: true, payMethod: method })}
-                  className={`min-h-11 rounded-md px-4 text-sm font-medium ${value.payNow && value.payMethod === method ? 'bg-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
+                  className={`min-h-11 rounded-md px-4 text-sm font-medium ${value.payNow && value.payMethod === method ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
                 >
                   {label}
                 </button>
@@ -82,7 +82,7 @@ export default function MembershipFields({ plans, value, onChange, allowNone, er
                 type="button"
                 aria-pressed={!value.payNow}
                 onClick={() => onChange({ ...value, payNow: false })}
-                className={`min-h-11 rounded-md px-4 text-sm font-medium ${!value.payNow ? 'bg-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
+                className={`min-h-11 rounded-md px-4 text-sm font-medium ${!value.payNow ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
               >
                 not paid yet
               </button>

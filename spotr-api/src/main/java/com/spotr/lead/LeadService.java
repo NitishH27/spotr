@@ -54,7 +54,7 @@ public class LeadService {
             .sorted(Comparator.comparingLong(PublicPlan::priceMinor))
             .toList();
         return new PublicGym(g.name(), g.slug(), g.addressLine(), g.area(), g.city(), g.pincode(), g.contactPhone(),
-            g.openingHours(), current);
+            g.openingHours(), current, g.colours());
     }
 
     /** Saves a free-trial request after the spam guards (Q6). */

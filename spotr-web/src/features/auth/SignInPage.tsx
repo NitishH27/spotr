@@ -54,7 +54,7 @@ export default function SignInPage() {
         </Button>
         <p className="text-center text-sm text-text-muted">
           new to spotr?{' '}
-          <Link to="/signup" className="font-medium text-fr underline-offset-4 hover:underline">
+          <Link to="/signup" className="font-medium text-accent underline-offset-4 hover:underline">
             set up your gym
           </Link>
         </p>

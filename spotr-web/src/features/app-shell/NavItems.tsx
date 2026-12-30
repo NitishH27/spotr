@@ -36,7 +36,7 @@ export default function NavItems({ layout }: { layout: 'sidebar' | 'bottom' }) {
               className={({ isActive }) => {
                 const active = isActive || (matches ?? []).some((m) => pathname.startsWith(m))
                 return `${base} font-medium transition-colors duration-[120ms] ${
-                  active ? `text-fr ${sidebar ? 'bg-surface-2' : ''}` : 'text-text-muted hover:text-text'
+                  active ? `text-accent ${sidebar ? 'bg-surface-2' : ''}` : 'text-text-muted hover:text-text'
                 }`
               }}
             >

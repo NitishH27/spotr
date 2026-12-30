@@ -39,6 +39,8 @@ Draft  →  Grilling  →  Ready  →  Approved  →  In progress  →  Done
 | PRD-006 | Trainers | Built, waiting for user review | api + web | 001, 002 | [PRD-006](prd/PRD-006-trainers.md) |
 | PRD-007 | Public gym page and trials | Built, waiting for user review | api + web | 001, 002 | [PRD-007](prd/PRD-007-public-page-trials.md) |
 | PRD-008 | Forgot password | Draft (outline) | api + web | 001 | — |
+| PRD-009 | Light and dark theme switch | Done (2026-12-30) | web | — | [PRD-009](prd/PRD-009-light-dark-theme.md) |
+| PRD-010 | Choosable brand colours | Done (2026-12-30) | api + web | 009 | [PRD-010](prd/PRD-010-brand-colours.md) |
 
 ### Outlines (become full PRDs when we get to them)
 - **PRD-002 Plans and members:** membership plans (name, duration in days or months, price); add, edit, archive and search members by name or phone; computed status (active / expiring / expired).
@@ -48,6 +50,8 @@ Draft  →  Grilling  →  Ready  →  Approved  →  In progress  →  Done
 - **PRD-006 Trainers:** staff accounts with roles, trainer schedules, personal-training packages and sessions.
 - **PRD-007 Public gym page and trials:** `/g/<gym-slug>` with plans and timings (photos later); free-trial request form; leads list for the owner.
 - **PRD-008 Forgot password:** owner/staff password reset by email.
+- **PRD-009 Light and dark theme switch:** system / light / dark, master colour table in THEME.md.
+- **PRD-010 Choosable brand colours:** pick the main colour (fixes lime blending in light mode).
 
 ### Later (not yet PRDs)
 Rate limiting (needs a store: Redis was dropped because Docker can't run here; decide when it's a PRD), terms and privacy pages, production database hosting, multi-branch chains, studios (yoga, CrossFit…), payment gateway, workout and diet plans, sign out everywhere.

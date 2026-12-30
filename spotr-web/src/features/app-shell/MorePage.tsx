@@ -2,13 +2,15 @@ import { ChevronRight, Dumbbell, LogOut, Settings, Tag, UserPlus } from 'lucide-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Button from '../../components/Button'
-import { useIsOwner } from '../auth/api'
+import ThemeSwitch from '../../components/ThemeSwitch'
+import { useIsOwner, useMe, useSaveMyColours } from '../auth/api'
 import { useAuth } from '../auth/useAuth'
 import { DAY_KEYS } from '../gym/api'
 import { DAY_NAMES, hoursText } from '../gym/openingHours'
 import { useMyTrainer } from '../trainers/api'
+import ColourSettings from '../../components/ColourSettings'
 
-const icon = { className: 'size-5 shrink-0', absoluteStrokeWidth: true, strokeWidth: 1.5, 'aria-hidden': true } as const
+const icon = { className: 'size-5 shrink-0', absoluteStrokeWidth: true, strokeWidth: 2, 'aria-hidden': true } as const
 
 /** "more" in the nav: owners get plans, trainers, gym details; trainers get their shifts (PRD-006). Both: sign out. */
 export default function MorePage() {
@@ -67,6 +69,8 @@ export default function MorePage() {
       ) : (
         <MyShifts />
       )}
+      <ThemeSwitch />
+      <MyColours />
       <Button variant="ghost" onClick={handleSignOut} loading={signingOut} className="self-start ps-3.5">
         {signingOut ? null : <LogOut {...icon} />}
         sign out of this device
@@ -95,5 +99,20 @@ function MyShifts() {
         </dl>
       )}
     </section>
+  )
+}
+
+/** My own colours, over the gym's (PRD-010), folded away until opened. */
+function MyColours() {
+  const me = useMe().data
+  const save = useSaveMyColours()
+  if (!me) return null
+  return (
+    <details className="group rounded-lg border border-transparent bg-surface p-4 shadow-border">
+      <summary className="min-h-11 cursor-pointer content-center font-medium">my colours</summary>
+      <p className="mt-1 mb-4 text-sm text-text-muted">only you see these. without them you see your gym's colours.</p>
+      <ColourSettings value={me.staff.colours} fallback={me.gym?.colours} saving={save.isPending} saved={save.isSuccess}
+        error={save.error?.message} resetLabel="use gym colours" onSave={(c) => save.mutate(c)} />
+    </details>
   )
 }

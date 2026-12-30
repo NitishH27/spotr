@@ -86,7 +86,7 @@ export default function GymForm({ mode, initial, submitLabel, submitting, server
       'checking…'
     ) : availability.data?.available ? (
       <>
-        <span className="text-fr">available.</span> pick carefully, you can't change this later.
+        <span className="text-accent">available.</span> pick carefully, you can't change this later.
       </>
     ) : (
       "pick carefully, you can't change this later."

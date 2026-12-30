@@ -8,7 +8,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const VARIANTS = {
   // One lime primary per screen (THEME.md §2).
-  primary: 'bg-fr text-on-fr font-semibold hover:brightness-95',
+  primary: 'bg-fr text-on-fr font-semibold shadow-fr hover:brightness-95',
   secondary: 'bg-surface-2 text-text font-medium border border-transparent shadow-border hover:shadow-border-hover',
   ghost: 'text-text-muted font-medium hover:bg-surface-2 hover:text-text',
   // destructive actions (archive): red text, no fill (THEME.md §9)
