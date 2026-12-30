@@ -1,9 +1,13 @@
 import { Outlet } from 'react-router'
 import Wordmark from '../../components/Wordmark'
+import { useBrandColours } from '../../lib/useBrandColours'
+import { useMe } from '../auth/api'
 import NavItems from './NavItems'
 
 /** Owner dashboard frame: 240px sidebar from 1024px, bottom nav below (THEME.md §4). */
 export default function AppShell() {
+  const me = useMe().data
+  useBrandColours(me?.staff.colours, me?.gym?.colours) // PRD-010: personal over the gym's
   return (
     <div className="min-h-dvh lg:flex">
       <aside className="hidden print:hidden lg:fixed lg:inset-y-0 lg:flex lg:w-60 lg:flex-col lg:gap-8 lg:border-e lg:border-line lg:px-4 lg:py-6">

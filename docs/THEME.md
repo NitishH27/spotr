@@ -15,30 +15,49 @@ Gym energy, Gen Z minimal. Calm dark surfaces, one loud accent (lime), numbers t
 - **Member pages:** a phone in a gym bag. Big type, one main action per screen ("check in", "renew").
 - **Public gym page:** the gym's shop window. Its own name and photos lead; spotr stays in the footer.
 
-## 2. Colour tokens
+## 2. Colour tokens (master table)
 
-Dark is the only theme for now. A light theme may come later with the same token names.
+Two themes, **system / light / dark** (PRD-009). This table is the master: `spotr-web/src/index.css` mirrors it value for value (dark = the `@theme` defaults, light = `:root[data-theme="light"]` overrides). Change it here first.
 
-| Token (Tailwind) | Value | Use |
-|---|---|---|
-| `ink` | `#0f0f10` | App background |
-| `surface` | `#18181b` | Cards, sheets, table rows, sidebar |
-| `surface-2` | `#222226` | Inputs, raised elements, hover fill |
-| `line` | `rgb(255 255 255 / 0.08)` | Dividers, input borders |
-| `text` | `#fafafa` | Primary text |
-| `text-muted` | `rgb(250 250 250 / 0.64)` | Secondary text, labels |
-| `text-faint` | `rgb(250 250 250 / 0.40)` | Timestamps, placeholders (never for content that must be read) |
-| `fr` | `#c6f432` | Brand accent: primary buttons, active nav, the dot in the wordmark |
-| `on-fr` | `#0f0f10` | Text and icons on lime |
-| `ok` | `#c6f432` | Active members, paid |
-| `warn` | `#ffb547` | Expiring soon, partly paid |
-| `danger` | `#ff6b6b` | Expired, overdue, destructive actions |
-| `info` | `#7c9cff` | Links, info notices |
+| Token (Tailwind) | Dark | Light | Use |
+|---|---|---|---|
+| `ink` | `#0f0f10` | `#f6f6f2` | Page background |
+| `surface` | `#18181b` | `#ffffff` | Cards, sheets, table rows, sidebar |
+| `surface-2` | `#222226` | `#eeeee9` | Inputs, raised elements, hover fill |
+| `line` | `rgb(255 255 255 / 0.08)` | `rgb(15 15 16 / 0.10)` | Dividers |
+| `text` | `#fafafa` | `#0f0f10` | Primary text |
+| `text-muted` | `rgb(250 250 250 / 0.64)` | `rgb(15 15 16 / 0.68)` | Secondary text, labels |
+| `text-faint` | `rgb(250 250 250 / 0.40)` | `rgb(15 15 16 / 0.48)` | Timestamps, placeholders, input borders (never for content that must be read) |
+| `fr` | `#c6f432` | `#0f0f10` | Main **fill**: primary buttons, selected chips, tags. Default black + lime (PRD-010 Q5): lime in dark, near-black in light. A gym or person can replace it (PRD-010) |
+| `on-fr` | `#0f0f10` | `#c6f432` | Text and icons on the main fill. With brand or personal colours: the accent, shaded until it reads on the fill (PRD-010 Q10) |
+| `accent` | `#c6f432` | `#4d6b00` | Lime as **text, icon or focus ring**: links, the active menu item, highlighted numbers, the wordmark dot; with chosen colours also the text on buttons |
+| `ok` | `#c6f432` | `#3f6b00` | Active members, paid |
+| `warn` | `#ffb547` | `#a5560a` | Expiring soon, partly paid |
+| `danger` | `#ff6b6b` | `#c92a2a` | Expired, overdue, destructive actions |
+| `info` | `#7c9cff` | `#3451c7` | Links, info notices |
+| `shadow-border` | `0 0 0 1px oklch(1 0 0 / 0.08)` | `0 0 0 1px oklch(0 0 0 / 0.08)` | Card and control ring |
+| `shadow-border-hover` | `0 0 0 1px oklch(1 0 0 / 0.13)` | `0 0 0 1px oklch(0 0 0 / 0.14)` | Hover ring |
+| `shadow-fr` | `none` | `none` | Ring on the main fill, set automatically only when a chosen fill is hard to see on the page (PRD-010) |
+
+Measured contrast (WCAG, 2026-12-30):
+
+| On | text | muted | faint | accent | ok | warn | danger | info |
+|---|---|---|---|---|---|---|---|---|
+| dark `ink` | 18.36 | 7.78 | 3.71 | 14.95 | 14.95 | 10.90 | 6.90 | 7.35 |
+| dark `surface-2` | 15.19 | 6.99 | 3.60 | 12.37 | 12.37 | 9.02 | 5.71 | 6.08 |
+| light `ink` | 17.68 | 6.47 | 3.32 | 5.67 | 5.85 | 4.93 | 5.04 | 6.16 |
+| light `surface` | 19.16 | 6.69 | 3.36 | 6.14 | 6.34 | 5.34 | 5.46 | 6.67 |
+| light `surface-2` | 16.46 | 6.31 | 3.26 | 5.28 | 5.44 | 4.58 | 4.69 | 5.73 |
+
+`on-fr` on `fr`: 14.95 in both themes. Main fill vs page: dark 14.95, light 17.68 (it was 1.18 with lime in light, which is why light switched to black + lime).
 
 Rules:
 - Body text contrast at least **4.5:1**, large text and icons at least **3:1**. All pairs above on `ink`/`surface` pass; `text-faint` is only for non-essential text.
 - **Never rely on colour alone.** Status always has a word or icon too: "active", "expires in 3 days", "expired 5 days ago".
 - The lime is an accent. At most one lime primary button per screen.
+- **`fr` is for fills, `accent` for text.** Lime text on white is unreadable (1.18:1), so anything lime that is read (a link, the active nav item, a focus ring) uses `accent`; `fr` only fills shapes that carry `on-fr` text.
+- **Native controls follow the theme** through `color-scheme` on `<html>`; never hard-code `[color-scheme:dark]` on an input.
+- **QR codes are always black on white**, in both themes (scanners expect dark on light).
 
 ## 3. Typography
 
@@ -134,4 +153,4 @@ From the ui-ux-pro-max "Geometric Modern" pairing, self-hosted through `@fontsou
 
 ## 11. Tailwind mapping
 
-Tokens live in `spotr-web/src/index.css` under `@theme`: `--color-*`, `--font-display`, `--font-sans`, `--radius-*`, `--shadow-border*`, `--ease-*`. Components use the generated classes (`bg-surface`, `text-danger`, `rounded-lg`, `font-display`, `shadow-border`). **No raw hex values in components.**
+Tokens live in `spotr-web/src/index.css` under `@theme`: `--color-*`, `--font-display`, `--font-sans`, `--radius-*`, `--shadow-border*`, `--ease-*`. Components use the generated classes (`bg-surface`, `text-danger`, `text-accent`, `rounded-lg`, `font-display`, `shadow-border`). Light values override the same variables under `:root[data-theme="light"]`, so no component needs a `dark:` or `light:` variant. **No raw hex values in components.**

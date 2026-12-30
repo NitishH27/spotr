@@ -47,7 +47,7 @@ export default function FeesPage() {
             type="button"
             aria-pressed={tab === t.key}
             onClick={() => setParam('tab', t.key)}
-            className={`min-h-11 rounded-full px-4 text-sm font-medium ${tab === t.key ? 'bg-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
+            className={`min-h-11 rounded-full px-4 text-sm font-medium ${tab === t.key ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
           >
             {t.label}
           </button>
@@ -112,7 +112,7 @@ function CollectedTab({ month, onMonth }: { month: string; onMonth: (m: string) 
     <div className="flex flex-col gap-4">
       <label className="flex items-center gap-2 self-start text-sm text-text-muted">
         month
-        <select value={selected} onChange={(e) => onMonth(e.target.value)} className="min-h-11 rounded-sm border border-text-faint bg-surface-2 px-2 text-base text-text [color-scheme:dark]">
+        <select value={selected} onChange={(e) => onMonth(e.target.value)} className="min-h-11 rounded-sm border border-text-faint bg-surface-2 px-2 text-base text-text">
           {months.map((m) => (
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}

@@ -29,7 +29,7 @@ export default function CheckInPage() {
       <Wordmark size="sm" />
       {result ? (
         <>
-          <span className="flex size-28 animate-[checkin_300ms_var(--ease-enter)] items-center justify-center rounded-full bg-fr text-on-fr">
+          <span className="flex size-28 animate-[checkin_300ms_var(--ease-enter)] items-center justify-center rounded-full bg-fr shadow-fr text-on-fr">
             <Check className="size-14" absoluteStrokeWidth strokeWidth={3} aria-hidden="true" />
           </span>
           <h1 className="font-display text-[28px] leading-[34px] font-semibold">
@@ -42,7 +42,7 @@ export default function CheckInPage() {
       ) : (
         <p className="text-text-muted" role="status">checking you in…</p>
       )}
-      <Link to="/me" className="min-h-11 py-2 text-sm font-medium text-fr underline-offset-4 hover:underline">
+      <Link to="/me" className="min-h-11 py-2 text-sm font-medium text-accent underline-offset-4 hover:underline">
         go to my page
       </Link>
     </main>

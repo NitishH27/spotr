@@ -1,6 +1,7 @@
 import { MessageCircle, Phone } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import Button from '../../components/Button'
+import ThemeSwitch from '../../components/ThemeSwitch'
 import Wordmark from '../../components/Wordmark'
 import { daysBetween, formatDate, gymToday } from '../../lib/dates'
 import { formatRupees } from '../../lib/money'
@@ -9,8 +10,9 @@ import { whatsappLink } from '../../lib/whatsapp'
 import { DAY_KEYS } from '../gym/api'
 import { DAY_NAMES, dayKeyOf, hoursText } from '../gym/openingHours'
 import StatusBadge from '../members/StatusBadge'
-import { useMemberHome, type MemberHome } from './api'
+import { useMemberHome, useSaveMemberColours, type MemberHome } from './api'
 import { useMemberAuth } from './useMemberAuth'
+import ColourSettings from '../../components/ColourSettings'
 
 const icon = { className: 'size-4', absoluteStrokeWidth: true, strokeWidth: 2, 'aria-hidden': true } as const
 
@@ -35,7 +37,7 @@ function BigDays({ data, today }: { data: MemberHome; today: string }) {
   if (left === 0) return <p className="font-display text-[40px] leading-[44px] font-extrabold tracking-[-0.02em] text-warn">ends today</p>
   return (
     <p className="flex items-baseline gap-2">
-      <span className={`font-display text-[64px] leading-none font-extrabold tracking-[-0.02em] tabular-nums ${data.status === 'EXPIRING' ? 'text-warn' : 'text-fr'}`}>{left}</span>
+      <span className={`font-display text-[64px] leading-none font-extrabold tracking-[-0.02em] tabular-nums ${data.status === 'EXPIRING' ? 'text-warn' : 'text-accent'}`}>{left}</span>
       <span className="text-text-muted">{left === 1 ? 'day left' : 'days left'}</span>
     </p>
   )
@@ -80,7 +82,7 @@ function Home({ data }: { data: MemberHome }) {
             {balance > 0 ? `${formatRupees(balance)} left to pay` : `renew your ${latest?.planName} plan: ${formatRupees(payAmount)}`}
           </p>
           {payLink ? (
-            <a href={payLink} className="inline-flex min-h-11 items-center justify-center rounded-md bg-fr px-4 font-semibold text-on-fr hover:brightness-95">
+            <a href={payLink} className="inline-flex min-h-11 items-center justify-center rounded-md bg-fr shadow-fr px-4 font-semibold text-on-fr hover:brightness-95">
               pay {formatRupees(payAmount)} by UPI
             </a>
           ) : (
@@ -105,6 +107,8 @@ function Home({ data }: { data: MemberHome }) {
       ) : null}
 
       <GymCard gym={gym} today={today} />
+      <ThemeSwitch />
+      <MyColours data={data} />
 
       <Button variant="ghost" className="self-start" onClick={async () => { await signOut(); navigate('/me/signin', { replace: true }) }}>
         sign out
@@ -132,15 +136,28 @@ function GymCard({ gym, today }: { gym: MemberHome['gym']; today: string }) {
         </dl>
       </details>
       <div className="flex flex-wrap gap-2">
-        <a href={`tel:${gym.contactPhone}`} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
+        <a href={`tel:${gym.contactPhone}`} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-transparent bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
           <Phone {...icon} />
           call
         </a>
-        <a href={whatsappLink(gym.contactPhone, 'hi!')} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
+        <a href={whatsappLink(gym.contactPhone, 'hi!')} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md border border-transparent bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
           <MessageCircle {...icon} />
           WhatsApp
         </a>
       </div>
     </section>
+  )
+}
+
+/** The member's own colours, over the gym's (PRD-010), folded away until opened. */
+function MyColours({ data }: { data: MemberHome }) {
+  const save = useSaveMemberColours()
+  return (
+    <details className="rounded-lg border border-transparent bg-surface p-4 shadow-border">
+      <summary className="min-h-11 cursor-pointer content-center font-medium">my colours</summary>
+      <p className="mt-1 mb-4 text-sm text-text-muted">only you see these. without them you see {data.gym.name}'s colours.</p>
+      <ColourSettings value={data.colours} fallback={data.gym.colours} saving={save.isPending} saved={save.isSuccess}
+        error={save.error?.message} resetLabel="use gym colours" onSave={(c) => save.mutate(c)} />
+    </details>
   )
 }

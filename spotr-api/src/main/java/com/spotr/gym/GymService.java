@@ -12,6 +12,7 @@ import com.spotr.gym.GymDtos.GymDto;
 import com.spotr.gym.GymDtos.GymRequest;
 import com.spotr.staff.Staff;
 import com.spotr.staff.StaffRepository;
+import com.spotr.common.Colours;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -62,6 +63,14 @@ public class GymService {
     @Transactional(readOnly = true)
     public Optional<GymDto> find(UUID gymId) {
         return gymId == null ? Optional.empty() : gyms.findById(gymId).map(this::toDto);
+    }
+
+    /** The gym's brand colours (PRD-010, owner only). {@code Colours.NONE} resets to the default. */
+    @Transactional
+    public GymDto setColours(UUID gymId, Colours colours) {
+        Gym gym = gyms.findById(gymId).orElseThrow(() -> ApiException.notFound("set up your gym first"));
+        gym.setColours(colours);
+        return toDto(gym);
     }
 
     /** The gym behind a public page link (PRD-007). Callers choose what to show; this DTO still has the UPI ID. */
@@ -120,6 +129,6 @@ public class GymService {
     private GymDto toDto(Gym gym) {
         return new GymDto(gym.getId(), gym.getName(), gym.getSlug(), gym.getAddressLine(), gym.getArea(), gym.getCity(),
             gym.getPincode(), gym.getUpiId(), gym.getContactPhone(), gym.getTimezone(),
-            json.readValue(gym.getOpeningHoursJson(), OpeningHours.class));
+            json.readValue(gym.getOpeningHoursJson(), OpeningHours.class), gym.getColours());
     }
 }

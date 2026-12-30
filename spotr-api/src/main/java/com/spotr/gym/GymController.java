@@ -16,6 +16,7 @@ import com.spotr.auth.JwtService;
 import com.spotr.gym.GymDtos.GymDto;
 import com.spotr.gym.GymDtos.GymRequest;
 import com.spotr.gym.GymDtos.SlugAvailability;
+import com.spotr.common.Colours;
 
 import jakarta.validation.Valid;
 
@@ -40,6 +41,13 @@ public class GymController {
     GymDto update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GymRequest req) {
         JwtService.requireOwner(jwt);
         return gymService.update(JwtService.requireGymId(jwt), req);
+    }
+
+    /** The gym's brand colours for everyone at the gym and the public page (PRD-010). Owner only. */
+    @PutMapping("/colours")
+    GymDto colours(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Colours colours) {
+        JwtService.requireOwner(jwt);
+        return gymService.setColours(JwtService.requireGymId(jwt), colours);
     }
 
     /** A new check-in code for the QR poster (PRD-005 §5.1). Old posters stop working. */

@@ -87,7 +87,7 @@ function InviteForm({ onClose }: { onClose: () => void }) {
         <p className="font-medium">invite link for {name.trim()} (works once, for 7 days)</p>
         <p className="break-all rounded-sm bg-surface-2 p-3 text-sm text-text-muted">{link}</p>
         <div className="flex flex-wrap gap-2">
-          <a href={whatsappLink(phone.replace(/\D/g, '').slice(-10).replace(/^/, '+91'), text)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-fr ps-3.5 pe-4 font-semibold text-on-fr">
+          <a href={whatsappLink(phone.replace(/\D/g, '').slice(-10).replace(/^/, '+91'), text)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-fr shadow-fr ps-3.5 pe-4 font-semibold text-on-fr">
             <MessageCircle {...icon} />
             send on WhatsApp
           </a>
@@ -102,7 +102,7 @@ function InviteForm({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-lg border border-transparent bg-surface p-4 shadow-border">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-xl border border-transparent bg-surface p-4 shadow-border">
       <TextField label="trainer's name" value={name} maxLength={50} onChange={(e) => setName(e.target.value)} error={errors.name} />
       <TextField label="mobile number" type="tel" inputMode="numeric" prefix="+91" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
       {errors.general ? <p role="alert" className="text-sm text-danger">{errors.general}</p> : null}

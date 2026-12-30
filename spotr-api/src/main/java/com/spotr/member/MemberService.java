@@ -38,6 +38,7 @@ import com.spotr.payment.PaymentRules;
 import com.spotr.plan.Plan;
 import com.spotr.plan.PlanService;
 import com.spotr.pt.PtReader;
+import com.spotr.common.Colours;
 
 /** Members and their memberships (PRD-002 §5.4–5.16). The gym id always comes from the caller's token. */
 @Service
@@ -223,7 +224,15 @@ public class MemberService {
             .limit(20)
             .toList();
         return new MemberHome(member.getName(), member.getPhone(), gymService.find(gymId).orElseThrow(), d.status(),
-            latest, renew, history, d.lastVisit(), d.visitsThisMonth(), d.checkedInToday());
+            latest, renew, history, d.lastVisit(), d.visitsThisMonth(), d.checkedInToday(), member.getColours());
+    }
+
+    /** A member's own colours, over the gym's (PRD-010). {@code Colours.NONE} = use the gym's. */
+    @Transactional
+    public Colours setColours(UUID gymId, UUID memberId, Colours colours) {
+        Member member = load(gymId, memberId);
+        member.setColours(colours);
+        return member.getColours();
     }
 
     /** For attendance: the member in this gym, or 404. */

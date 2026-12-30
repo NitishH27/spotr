@@ -6,7 +6,7 @@ export default function Wordmark({ size = 'lg' }: { size?: 'lg' | 'sm' }) {
       : 'text-2xl leading-8 font-extrabold tracking-[-0.02em]'
   return (
     <span className={`font-display ${cls}`}>
-      spotr<span className="text-fr">.</span>
+      spotr<span className="text-accent">.</span>
     </span>
   )
 }

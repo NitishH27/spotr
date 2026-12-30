@@ -83,7 +83,7 @@ export default function SignUpPage() {
         </Button>
         <p className="text-center text-sm text-text-muted">
           already on spotr?{' '}
-          <Link to="/signin" className="font-medium text-fr underline-offset-4 hover:underline">
+          <Link to="/signin" className="font-medium text-accent underline-offset-4 hover:underline">
             sign in
           </Link>
         </p>

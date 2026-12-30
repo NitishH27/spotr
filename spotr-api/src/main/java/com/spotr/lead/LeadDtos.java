@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.spotr.common.IndianMobile;
 import com.spotr.gym.OpeningHours;
 import com.spotr.plan.DurationUnit;
+import com.spotr.common.Colours;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,7 +21,7 @@ public final class LeadDtos {
 
     /** What anyone can see at /g/<slug>. Deliberately no UPI ID, check-in code or member data (Q4). */
     public record PublicGym(String name, String slug, String addressLine, String area, String city, String pincode,
-                            String contactPhone, OpeningHours openingHours, List<PublicPlan> plans) {
+                            String contactPhone, OpeningHours openingHours, List<PublicPlan> plans, Colours colours) {
     }
 
     public record PublicPlan(String name, int durationCount, DurationUnit durationUnit, long priceMinor) {

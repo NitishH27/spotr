@@ -32,7 +32,7 @@ export default function CheckInsPage() {
             type="button"
             aria-pressed={tab === t.key}
             onClick={() => setParam('tab', t.key)}
-            className={`min-h-11 rounded-full px-4 text-sm font-medium ${tab === t.key ? 'bg-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
+            className={`min-h-11 rounded-full px-4 text-sm font-medium ${tab === t.key ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
           >
             {t.label}
           </button>
@@ -50,7 +50,7 @@ function TodayTab() {
   return (
     <div className="flex flex-col gap-4">
       <p className="flex items-baseline gap-2">
-        <span className="font-display text-[40px] leading-[44px] font-extrabold tabular-nums text-fr">{today.data.count}</span>
+        <span className="font-display text-[40px] leading-[44px] font-extrabold tabular-nums text-accent">{today.data.count}</span>
         <span className="text-text-muted">checked in today</span>
       </p>
       {today.data.items.length === 0 ? (
@@ -80,7 +80,7 @@ function InactiveTab({ days, onDays }: { days: number; onDays: (d: number) => vo
     <div className="flex flex-col gap-4">
       <label className="flex items-center gap-2 self-start text-sm text-text-muted">
         no visit in
-        <select value={safeDays} onChange={(e) => onDays(Number(e.target.value))} className="min-h-11 rounded-sm border border-text-faint bg-surface-2 px-2 text-base text-text [color-scheme:dark]">
+        <select value={safeDays} onChange={(e) => onDays(Number(e.target.value))} className="min-h-11 rounded-sm border border-text-faint bg-surface-2 px-2 text-base text-text">
           {[7, 14, 30].map((d) => (
             <option key={d} value={d}>{d} days</option>
           ))}

@@ -16,6 +16,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import com.spotr.common.Colours;
+
 @Entity
 @Table(name = "gyms")
 public class Gym {
@@ -50,6 +52,9 @@ public class Gym {
 
     @Column(name = "opening_hours")
     private String openingHoursJson;
+
+    @jakarta.persistence.Embedded
+    private Colours colours;          // the gym's brand colours (PRD-010), null = default
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -88,6 +93,8 @@ public class Gym {
     }
 
     public UUID getId() { return id; }
+    public Colours getColours() { return Colours.orNone(colours); }
+    void setColours(Colours colours) { this.colours = colours; }
     public String getName() { return name; }
     public String getSlug() { return slug; }
     public String getAddressLine() { return addressLine; }

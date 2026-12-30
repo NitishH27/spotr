@@ -15,6 +15,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import com.spotr.common.Colours;
+
 /** A person who works at a gym and signs in with email + password. For now only owners (PRD-001). */
 @Entity
 @Table(name = "staff")
@@ -42,6 +44,9 @@ public class Staff {
     private boolean active = true;   // turned-off staff can't sign in (PRD-006 Q4)
 
     private String shifts;           // weekly shifts as OpeningHours JSON, trainers only (PRD-006 Q5)
+
+    @jakarta.persistence.Embedded
+    private Colours colours;         // personal colours (PRD-010), null = use the gym's
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -91,4 +96,6 @@ public class Staff {
     public Role getRole() { return role; }
     public boolean isActive() { return active; }
     public String getShifts() { return shifts; }
+    public Colours getColours() { return Colours.orNone(colours); }
+    void setColours(Colours colours) { this.colours = colours; }
 }

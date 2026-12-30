@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import com.spotr.common.IndianMobile;
+import com.spotr.common.Colours;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -51,7 +52,8 @@ public final class GymDtos {
     }
 
     public record GymDto(UUID id, String name, String slug, String addressLine, String area, String city,
-                         String pincode, String upiId, String contactPhone, String timezone, OpeningHours openingHours) {
+                         String pincode, String upiId, String contactPhone, String timezone, OpeningHours openingHours,
+                         Colours colours) {
     }
 
     public record SlugAvailability(boolean available) {

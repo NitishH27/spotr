@@ -5,6 +5,8 @@ import MemberAuthProvider from './MemberAuthProvider'
 import MemberHomePage from './MemberHomePage'
 import MemberSignInPage from './MemberSignInPage'
 import { useMemberAuth } from './useMemberAuth'
+import { useBrandColours } from '../../lib/useBrandColours'
+import { useMemberHome } from './api'
 
 /** Everything under /me, loaded lazily so the owner dashboard and the member pages never download each other. */
 export default function MemberArea() {
@@ -18,8 +20,10 @@ export default function MemberArea() {
 function MemberRoutes() {
   const { status } = useMemberAuth()
   const location = useLocation()
-  if (status === 'loading') return <FullPageSpinner />
   const signedIn = status === 'signedIn'
+  const home = useMemberHome(signedIn).data
+  useBrandColours(home?.colours, home?.gym.colours) // PRD-010: the member's colours, else their gym's
+  if (status === 'loading') return <FullPageSpinner />
   // after signing in, go back where the member was headed (e.g. a check-in link), but only to a member page
   const next = new URLSearchParams(location.search).get('next')
   const afterSignIn = next?.startsWith('/me/') ? next : '/me'

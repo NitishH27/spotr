@@ -52,13 +52,13 @@ export default function MembersPage() {
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[28px] leading-[34px] font-semibold">members</h1>
-        {owner ? <Link to="/app/members/new" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-fr ps-3.5 pe-4 font-semibold text-on-fr hover:brightness-95">
+        {owner ? <Link to="/app/members/new" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-fr shadow-fr ps-3.5 pe-4 font-semibold text-on-fr hover:brightness-95">
           <Plus className="size-5" absoluteStrokeWidth strokeWidth={2} aria-hidden="true" />
           add member
         </Link> : null}
       </div>
 
-      <div className="flex min-h-11 items-center rounded-sm border border-text-faint bg-surface-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fr">
+      <div className="flex min-h-11 items-center rounded-sm border border-text-faint bg-surface-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
         <Search className="ms-3 size-5 text-text-muted" absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />
         <input
           type="search"
@@ -77,7 +77,7 @@ export default function MembersPage() {
             type="button"
             aria-pressed={status === chip.value}
             onClick={() => update('status', chip.value)}
-            className={`min-h-9 rounded-full px-3.5 text-sm font-medium ${status === chip.value ? 'bg-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
+            className={`min-h-9 rounded-full px-3.5 text-sm font-medium ${status === chip.value ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface-2 text-text-muted hover:text-text'}`}
           >
             {chip.label}
           </button>
@@ -87,7 +87,7 @@ export default function MembersPage() {
           <select
             value={sort}
             onChange={(e) => update('sort', e.target.value === 'endDate' ? 'endDate' : '')}
-            className="min-h-9 rounded-sm border border-text-faint bg-surface-2 px-2 text-sm text-text [color-scheme:dark]"
+            className="min-h-9 rounded-sm border border-text-faint bg-surface-2 px-2 text-sm text-text"
           >
             <option value="name">name</option>
             <option value="endDate">ends soonest</option>

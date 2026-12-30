@@ -93,7 +93,7 @@ function SellForm({ memberId, onDone }: { memberId: string; onDone: () => void }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-lg border border-transparent bg-surface-2 p-4 shadow-border">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-xl border border-transparent bg-surface-2 p-4 shadow-border">
       <SelectField label="trainer" value={trainerId} onChange={(e) => setTrainerId(e.target.value)} error={errors.trainerId}
         helper={active.length === 0 ? 'no trainers yet: invite one under more → trainers.' : undefined}>
         <option value="">pick a trainer</option>
@@ -106,7 +106,7 @@ function SellForm({ memberId, onDone }: { memberId: string; onDone: () => void }
       <div className="flex gap-2" role="group" aria-label="paid by">
         {(['UPI', 'CASH'] as const).map((m) => (
           <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}
-            className={`min-h-11 rounded-md px-4 text-sm font-medium ${method === m ? 'bg-fr text-on-fr' : 'bg-surface text-text-muted hover:text-text'}`}>
+            className={`min-h-11 rounded-md px-4 text-sm font-medium ${method === m ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface text-text-muted hover:text-text'}`}>
             {m === 'UPI' ? 'UPI' : 'cash'}
           </button>
         ))}

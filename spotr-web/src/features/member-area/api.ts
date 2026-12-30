@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import type { IsoDate, MemberStatus } from '../../lib/dates'
 import type { Gym } from '../gym/api'
 import type { Membership, PaymentMethod } from '../members/api'
+import type { Colours } from '../../lib/colours'
 
 export type MemberHome = {
   name: string
@@ -15,6 +16,7 @@ export type MemberHome = {
   lastVisit: IsoDate | null
   visitsThisMonth: number
   checkedInToday: boolean
+  colours: Colours   // personal (PRD-010); the gym's are on gym.colours
 }
 
 export type CheckInResult = { alreadyCheckedIn: boolean; checkedInAt: string; visitsThisMonth: number }
@@ -44,4 +46,13 @@ export function memberLogout() {
 
 export function useMemberHome(enabled: boolean) {
   return useQuery({ queryKey: ['member-home'], queryFn: () => api<MemberHome>('/me'), enabled })
+}
+
+/** The member's own colours, over the gym's (PRD-010). */
+export function useSaveMemberColours() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (colours: Colours) => api<Colours>('/me/colours', { method: 'PUT', body: JSON.stringify(colours) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member-home'] }),
+  })
 }

@@ -11,6 +11,7 @@ import com.spotr.pt.PtDtos.PtPackageDto;
 import com.spotr.payment.PaymentDtos.PaymentDto;
 import com.spotr.payment.PaymentDtos.PaymentRequest;
 import com.spotr.plan.DurationUnit;
+import com.spotr.common.Colours;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -113,6 +114,7 @@ public final class MemberDtos {
      */
     public record MemberHome(String name, String phone, GymDto gym, String status, MembershipDto latest,
                              Long renewMinor, List<PaymentHistoryRow> payments,
-                             LocalDate lastVisit, long visitsThisMonth, boolean checkedInToday) {
+                             LocalDate lastVisit, long visitsThisMonth, boolean checkedInToday,
+                             Colours colours) {
     }
 }

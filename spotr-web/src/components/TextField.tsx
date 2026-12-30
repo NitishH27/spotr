@@ -22,7 +22,7 @@ export default function TextField({ label, error, helper, prefix, suffix, classN
         {label}
       </label>
       <div
-        className={`flex min-h-11 items-center rounded-sm border bg-surface-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fr ${error ? 'border-danger' : 'border-text-faint'}`}
+        className={`flex min-h-11 items-center rounded-sm border bg-surface-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${error ? 'border-danger' : 'border-text-faint'}`}
       >
         {prefix ? <span className="ps-3 text-base text-text-muted tabular-nums">{prefix}</span> : null}
         <input

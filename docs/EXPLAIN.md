@@ -1355,6 +1355,62 @@ A full test pass (all automated tests, about 100 end-to-end checks against the r
 
 ---
 
+## PRD-010 backend: brand and personal colours
+
+### The idea
+A gym can have its brand colours (set by the owner) and anyone can have personal colours. Each is four optional colours: **main** and **accent**, for **light** and **dark**. The server only stores and checks them; the web app works out what each person sees.
+
+### `db/migration/V10__colours.sql`
+The same four columns are added to three tables: `gyms` (the brand), `staff` and `members` (personal):
+```sql
+ALTER TABLE gyms ADD
+    light_main   NVARCHAR(7) NULL CONSTRAINT ck_gyms_light_main
+                 CHECK (light_main LIKE '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+    light_accent …, dark_main …, dark_accent …;
+```
+- `NULL` means "not set": spotr then falls back (personal → gym → default).
+- The **CHECK** uses `LIKE` with character ranges: `#` followed by exactly six characters, each from `0-9` or `a-f`. A pattern with seven fixed positions also rejects shorter and longer text. So even a bug or a hand-written SQL statement can't store "red" or "#12345"; a test proves the database refuses it.
+- `NVARCHAR(7)`, not `CHAR(7)` as the PRD first said: Hibernate maps `String` to NVARCHAR in this project (`use_nationalized_character_data`), so this needs no special mapping.
+- Same column names on every table, so one Java type maps them all.
+
+### `common/Colours.java` (one value type, two jobs)
+- A Java **record** with four `String`s, marked **`@Embeddable`**. JPA then stores its four fields as four columns of whichever entity holds it (`@Embedded private Colours colours;` in `Gym`, `Staff`, `Member`). There's no separate table and no id: it's a value, like an address.
+- The same record is the **request and response body** of the colour endpoints: it has no identity and nothing secret in it.
+- `@Pattern(regexp = "^#[0-9a-f]{6}$")` on each field gives a 400 with "pick a colour like #1a2b3c" before anything reaches the database.
+- The **compact constructor** cleans every value first: blank → `null`, `"#C8102E "` → `"#c8102e"`. So "#AABBCC" is accepted and stored lowercase, which is the one spelling the check and the database expect.
+- `Colours.orNone(c)`: when all four columns are NULL, JPA gives back `null` for the whole embedded value; the getters turn that into `NONE` so callers never deal with null.
+
+### Endpoints
+| Method | URL | Who | What |
+|---|---|---|---|
+| PUT | `/api/app/gym/colours` | owner (`requireOwner`) | the gym's brand → returns the gym (`GymDto`) |
+| PUT | `/api/app/me/colours` | any staff, only themselves (`staffId` from the token) | personal → returns the colours |
+| PUT | `/api/me/colours` | the member, only themselves (`memberId` from the member token) | personal → returns the colours |
+
+- Sending `{}` (or all blanks) clears: back to the gym's colours, or to the default.
+- The colours also ride along on the responses the screens already load: `GymDto.colours` (so on `/api/app/me` and `/api/me`), `StaffDto.colours`, `MemberHome.colours`, and `PublicGym.colours` (only the gym's: a visitor has no personal colours).
+- **Tenancy:** every endpoint gets the gym or the person from the token, never from the URL, so nobody can name another gym or another person.
+
+```
+PUT /api/app/gym/colours   {"lightMain":"#C8102E","lightAccent":"#1d3557","darkMain":null,"darkAccent":null}
+→ 200 {…gym…, "colours":{"lightMain":"#c8102e","lightAccent":"#1d3557","darkMain":null,"darkAccent":null}}
+
+PUT /api/app/gym/colours   {"lightMain":"red"}
+→ 400 {"errors":{"lightMain":"pick a colour like #1a2b3c"}}
+```
+
+### Where the logic lives, and why
+- **Server:** only "store, validate, scope to the right gym or person". It doesn't need to know about themes or contrast.
+- **Web, `lib/colours.ts`:** which colours win, and making any colour readable. That depends on the theme showing on this device right now, which only the browser knows.
+
+### Tests (`ColoursFlowTest`)
+- The owner sets gym colours: stored lowercase, seen by a trainer on `/api/app/me` and on the public page. A trainer gets 403 changing them, and `{}` resets them.
+- A trainer and a member each set their own colours; the owner's are untouched. The member sees both their own and the gym's (for "use gym colours"). A member gets 403 on the gym's colours.
+- "red", "#12345", "#1234567", "#gggggg" and "12345a" → 400. A blank is accepted and means "not set". The database CHECK refuses "red" even when written straight to SQL.
+- Gym B's colours never appear on gym A's public page.
+
+---
+
 ## The frontend, file by file (`spotr-web`)
 
 ### `package.json`: the frontend's shopping list
@@ -1496,6 +1552,33 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T>
 - **`features/leads/LeadsPage`** (`/app/leads`, more → trial requests): filter chips (open, joined, lost, all) kept in the URL; each request with a "new" tag, phone, day, note, a status select, call, WhatsApp (`trialMessage`: "hi Asha, this is iron house. you asked for a free trial on 31 dec. what time suits you?"), and **add as member**.
 - **Add as member:** opens `/app/members/new?name=&phone=&lead=`. `MemberNewPage` fills the form from those, and after the member is saved it marks the request JOINED. If that last call fails, the member is still saved and the request just stays open.
 - **Dashboard:** the public link is now a real link (opens in a new tab); "N new trial requests" appears when there are any; the "what's next" line is gone.
+
+### PRD-009 frontend: light and dark theme (short)
+- **Master colours:** THEME.md §2 lists every colour for dark and light side by side, with measured contrast. `index.css` mirrors it: the `@theme` block holds the dark values (the default), and `:root[data-theme="light"]` overrides the same variables. Because every Tailwind class reads those variables, no component needed a separate light style.
+- **Lime has two jobs now:** `fr` fills shapes (buttons, selected chips) and stays lime in both themes; the new `accent` is lime when it must be *read* (links, active nav, focus ring). In light it becomes dark olive, because lime text on white is 1.18:1. In light, lime fills also get a thin darker ring (`shadow-fr`) so their shape shows on the off-white page.
+- **`lib/theme.ts`:** `readTheme` (saved choice, default "system", safe if storage is blocked), `saveTheme`, `resolveTheme` (system → the device setting), `applyTheme` (sets `data-theme` on `<html>` and tints the phone's browser bar from `--color-ink`), `followSystemTheme` (run once in `main.tsx`: when the choice is "system", follow the device live).
+- **No flash:** a few lines in `index.html` pick the theme before anything is drawn; React loads later.
+- **Native controls:** `color-scheme` on `<html>` follows the theme, so date, time and select pickers match. The 9 hard-coded `[color-scheme:dark]` were removed.
+- **`components/ThemeSwitch`:** "appearance: system · light · dark" on the more page (owners and trainers) and under the gym card on the member page.
+
+### PRD-010 frontend: colours (short)
+- **`lib/colours.ts`** (pure, unit-tested):
+  - `contrast` is the WCAG formula;
+  - `readableOn` shifts a colour lighter or darker in small steps, same hue, until it reads at 4.5:1 on that theme's hardest background (`surface-2`);
+  - `onColour` picks black or white text for a fill;
+  - `suggestAccents` rotates the hue (complementary, split, analogous), or for black/white/grey offers lime, coral, gold and sky; every suggestion is made readable;
+  - `resolveColours` decides what wins: personal (if any set, both themes) → gym → default, and an empty theme reuses the other one;
+  - `cssVars` turns a pick into the four CSS variables, adding a ring when a fill disappears into the page.
+- **`lib/theme.ts`:** `applyTheme` now also puts those variables on `<html>` (inline, so they win over `index.css`), or removes them for the default. `setActiveColours` is called by **`lib/useBrandColours`**, a hook used by the staff shell (personal + gym), the member area (personal + gym) and the public page (gym only). Leaving those screens returns to the default.
+- **`components/ColourSettings`:**
+  - light and dark tabs;
+  - the phone's own colour picker (`<input type="color">`);
+  - "goes well with" swatches;
+  - a live preview of the tab's theme (its own page colours, even while the app shows the other theme);
+  - save, plus reset ("reset to default" for the gym, "use gym colours" for a person).
+
+  It appears in gym settings (brand colours), and folded under "my colours" on the more page and the member page.
+- **Default:** light is now black buttons with lime text (THEME.md §2), because lime on the light page was only 1.18:1.
 
 ## Every function, one line each
 
@@ -1937,3 +2020,29 @@ Newest at the bottom. Each entry: what was done, and why.
 ### 30. Per-IP limits for OTP codes and trial requests (2026-12-29)
 - On the user's "Yes, add them": V9 `request_ip` columns + indexes; OTP limits per number per IP, plus 15/number and 20/IP caps; any open code works at verify; trials limited to 10 per IP per day instead of 50 per gym; `server.forward-headers-strategy: native`.
 - 80 backend tests pass (3 new).
+
+### 31. UI polish from a better-ui review (2026-12-30)
+- Kept Tailwind and the house design system; Material UI and Bootstrap were not added (they would fight the dark + lime look, duplicate `components/`, and add weight to phone pages).
+- Pill links (call, WhatsApp) and filter chips got `border border-transparent` under their shadow ring, so Windows high-contrast mode (which removes shadows) still draws their edge.
+- "more" page icons: 2px stroke to match their medium-weight labels.
+- `index.css`: links and buttons drop the grey tap flash on phones (`-webkit-tap-highlight-color: transparent`), since each draws its own hover/active look.
+- Form cards that hold inputs use outer corner = input corner (8px) + padding: `rounded-xl` (24px) with `p-4`, `rounded-[28px]` with `p-5` (invite trainer, sell PT, record payment, trial form).
+
+### 32. PRD-009: light and dark theme switch (2026-12-30)
+- Master colour table in THEME.md (dark + light + measured contrast); light overrides in `index.css`; `accent` and `shadow-fr` tokens; 18 lime-as-text classes moved to `accent`; 15 lime fills got the light-only ring; the 9 hard-coded dark pickers are gone.
+- `lib/theme.ts` (+ 4 tests), the inline early script, `ThemeSwitch` on the more and member pages.
+- Build and lint clean; 26 web tests pass. Browser: dashboard, members, a member page, fees, more, the member page and the public page in light at 1280px and 375px; dark unchanged; the choice survives a reload; "system" follows the device.
+
+### 33. PRD-010: brand and personal colours (2026-12-30)
+- Light default → black + lime. V10 colour columns with CHECK constraints on `gyms`, `staff`, `members`. `Colours` embeddable record; 3 PUT endpoints; colours on the existing responses.
+- `lib/colours.ts` (+ 8 tests over 18 colours, both themes), `useBrandColours`, `ColourSettings` in 3 places.
+- 84 backend tests (4 new), 34 web tests. Browser: light default, gym red + blue accent across the app and the public page, personal teal override in light and dark, "use gym colours", 375px.
+
+### 34. Button text in the accent colour (PRD-010 Q10, 2026-12-30)
+- `lib/colours.accentOn(accent, fill)`: the accent, shaded lighter or darker (same hue) until it reads at 4.5:1 on that exact button fill. If no shade of it can, it uses black or white. `cssVars` uses it for the text on buttons when an accent is set; without an accent it's still black/white, and spotr's default pairs are untouched.
+- Tested on all 324 main × accent pairs in both themes. The picker labels now say what the code does: main = buttons, selected tabs and chips, switches, tags; accent = text on buttons, links, active menu item, highlights.
+
+### 35. Picker hint and one-tap fix (PRD-010 Q11, 2026-12-30)
+- Why it was needed: white on pure red (#ff0000) is only 4.0:1, so the readability rule swapped the button text to dark. That was correct, but invisible, so it looked broken.
+- `lib/colours.fillFor(accent, main)` tries the main colour a little darker and a little lighter, 1% lightness at a time, and returns the first shade on which the accent reads at 4.5:1 exactly as picked (null if none can).
+- `ColourSettings` → `ButtonTextHint`: shown only when the button text differs from the picked accent. It names the three colours with little swatches and offers "use #eb0000 for buttons".

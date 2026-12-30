@@ -37,7 +37,7 @@ export default function DashboardHome() {
 
       {leads.data && leads.data.newCount > 0 ? (
         <Link to="/app/leads" className="flex min-h-11 items-center gap-3 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
-          <UserPlus className="size-5 shrink-0 text-fr" absoluteStrokeWidth strokeWidth={2} aria-hidden="true" />
+          <UserPlus className="size-5 shrink-0 text-accent" absoluteStrokeWidth strokeWidth={2} aria-hidden="true" />
           <span className="flex-1 font-medium"><span className="tabular-nums">{leads.data.newCount}</span> new trial {leads.data.newCount === 1 ? 'request' : 'requests'}</span>
           <ChevronRight className="size-5 text-text-muted" absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />
         </Link>
@@ -60,7 +60,7 @@ export default function DashboardHome() {
       </ul>
 
       <Link to="/app/checkins" className="flex items-baseline gap-2 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
-        <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums text-fr">{checkins.data ? checkins.data.count : '–'}</span>
+        <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums text-accent">{checkins.data ? checkins.data.count : '–'}</span>
         <span className="text-sm text-text-muted">checked in today</span>
       </Link>
 

@@ -29,7 +29,7 @@ export default function LeadsPage() {
       <div className="flex flex-wrap gap-2" role="group" aria-label="show">
         {FILTERS.map((f) => (
           <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setParams(f.key === 'OPEN' ? {} : { status: f.key }, { replace: true })}
-            className={`min-h-11 rounded-full px-4 text-sm font-medium ${filter === f.key ? 'bg-fr text-on-fr' : 'bg-surface text-text-muted shadow-border hover:text-text'}`}>
+            className={`min-h-11 rounded-full border border-transparent px-4 text-sm font-medium ${filter === f.key ? 'bg-fr shadow-fr text-on-fr' : 'bg-surface text-text-muted shadow-border hover:text-text'}`}>
             {f.label}
           </button>
         ))}
@@ -41,7 +41,7 @@ export default function LeadsPage() {
       ) : leads.data.length === 0 ? (
         <p className="text-text-muted">
           {filter === 'OPEN' ? 'no trial requests to follow up. share your page: ' : 'nothing here yet.'}
-          {filter === 'OPEN' && gym ? <Link to={`/g/${gym.slug}`} target="_blank" className="break-all text-fr underline-offset-4 hover:underline">{window.location.host}/g/{gym.slug}</Link> : null}
+          {filter === 'OPEN' && gym ? <Link to={`/g/${gym.slug}`} target="_blank" className="break-all text-accent underline-offset-4 hover:underline">{window.location.host}/g/{gym.slug}</Link> : null}
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -61,7 +61,7 @@ function LeadRow({ lead, gymName }: { lead: Lead; gymName: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <span className="flex flex-col">
           <span className="font-medium">
-            {lead.name} {lead.status === 'NEW' ? <span className="ms-1 rounded-full bg-fr px-2 py-0.5 text-xs font-semibold text-on-fr">new</span> : null}
+            {lead.name} {lead.status === 'NEW' ? <span className="ms-1 rounded-full bg-fr shadow-fr px-2 py-0.5 text-xs font-semibold text-on-fr">new</span> : null}
           </span>
           <span className="text-sm text-text-muted tabular-nums">{pretty(lead.phone)} · wants to come {formatDate(lead.preferredDate)}</span>
           {lead.note ? <span className="text-sm">“{lead.note}”</span> : null}
@@ -72,17 +72,17 @@ function LeadRow({ lead, gymName }: { lead: Lead; gymName: string }) {
         </SelectField>
       </div>
       <div className="flex flex-wrap gap-2">
-        <a href={`tel:${lead.phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
+        <a href={`tel:${lead.phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-transparent bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
           <Phone {...icon} />
           call
         </a>
         <a href={whatsappLink(lead.phone, trialMessage({ name: lead.name, gymName, day: lead.preferredDate }))} target="_blank" rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
+          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-transparent bg-surface-2 ps-3.5 pe-4 text-sm font-medium shadow-border">
           <MessageCircle {...icon} />
           WhatsApp
         </a>
         {lead.status === 'JOINED' ? null : (
-          <Link to={add} className="inline-flex min-h-11 items-center gap-2 rounded-md ps-3.5 pe-4 text-sm font-medium text-fr hover:bg-surface-2">
+          <Link to={add} className="inline-flex min-h-11 items-center gap-2 rounded-md ps-3.5 pe-4 text-sm font-medium text-accent hover:bg-surface-2">
             <UserPlus {...icon} />
             add as member
           </Link>

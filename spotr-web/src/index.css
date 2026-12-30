@@ -2,7 +2,8 @@
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/work-sans";
 
-/* Tokens mirror docs/THEME.md. Change THEME.md first, then here. */
+/* Tokens mirror the master table in docs/THEME.md §2. Change THEME.md first, then here.
+   The @theme values are the dark theme (the default); light overrides the same variables below. */
 @theme {
   --color-ink: #0f0f10;
   --color-surface: #18181b;
@@ -12,6 +13,7 @@
   --color-text-muted: rgb(250 250 250 / 0.64);
   --color-text-faint: rgb(250 250 250 / 0.4);
   --color-fr: #c6f432;
+  --color-accent: #c6f432;   /* lime as text/icon/focus ring; olive in light (PRD-009) */
   --color-on-fr: #0f0f10;
   --color-ok: #c6f432;
   --color-danger: #ff6b6b;
@@ -28,20 +30,50 @@
 
   --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
   --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+  --shadow-fr: 0 0 0 0 transparent;   /* ring on lime buttons: only needed on the light page */
 
   --ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
+/* Light theme (PRD-009): same variable names, so every Tailwind class follows without a light: variant.
+   data-theme is set on <html> by the script in index.html before the first paint. */
+:root[data-theme="light"] {
+  --color-ink: #f6f6f2;
+  --color-surface: #ffffff;
+  --color-surface-2: #eeeee9;
+  --color-line: rgb(15 15 16 / 0.1);
+  --color-text: #0f0f10;
+  --color-text-muted: rgb(15 15 16 / 0.68);
+  --color-text-faint: rgb(15 15 16 / 0.48);
+  --color-fr: #0f0f10;      /* default black + lime in light (PRD-010 Q5) */
+  --color-on-fr: #c6f432;
+  --color-accent: #4d6b00;
+  --color-ok: #3f6b00;
+  --color-warn: #a5560a;
+  --color-danger: #c92a2a;
+  --color-info: #3451c7;
+  --shadow-border: 0 0 0 1px oklch(0 0 0 / 0.08);
+  --shadow-border-hover: 0 0 0 1px oklch(0 0 0 / 0.14);
+}
+
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: dark; /* native pickers and scrollbars follow the theme */
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
   }
   body {
     @apply bg-ink font-sans text-text antialiased;
   }
+  /* Links and buttons draw their own hover/active look; drop the grey flash phones add on tap (better-ui). */
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
   :focus-visible {
-    outline: 2px solid var(--color-fr);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
   /* check-in success: a quick scale-and-fade (THEME.md §8); the rule below shortens it for reduced motion */

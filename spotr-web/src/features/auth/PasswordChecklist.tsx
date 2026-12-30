@@ -11,7 +11,7 @@ export default function PasswordChecklist({ password }: { password: string }) {
       {rules.map((rule) => (
         <li key={rule.label} className={`flex items-center gap-2 ${rule.met ? 'text-text' : 'text-text-muted'}`}>
           {rule.met ? (
-            <Check className="size-4 text-fr" absoluteStrokeWidth strokeWidth={2} aria-hidden="true" />
+            <Check className="size-4 text-accent" absoluteStrokeWidth strokeWidth={2} aria-hidden="true" />
           ) : (
             <Circle className="size-4" absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />
           )}
