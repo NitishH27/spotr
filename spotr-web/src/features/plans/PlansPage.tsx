@@ -13,7 +13,7 @@ export default function PlansPage() {
   const setArchived = useSetPlanArchived()
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[28px] leading-[34px] font-semibold">plans</h1>
         <Link
@@ -32,10 +32,10 @@ export default function PlansPage() {
       ) : active.data.length === 0 ? (
         <p className="text-text-muted">no plans yet. add your first one, like "monthly".</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line rounded-lg border border-transparent bg-surface shadow-border">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3">
           {active.data.map((plan) => (
             <li key={plan.id}>
-              <Link to={`/app/plans/${plan.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-2">
+              <Link to={`/app/plans/${plan.id}`} className="flex h-full min-h-14 items-center gap-3 rounded-lg border border-transparent bg-surface shadow-border px-4 py-3 hover:shadow-border-hover">
                 <PlanSummary plan={plan} />
                 <ChevronRight className="size-5 text-text-muted" absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" />
               </Link>
@@ -49,9 +49,9 @@ export default function PlansPage() {
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-text-muted">
             archived plans ({archived.data.length})
           </summary>
-          <ul className="mt-2 flex flex-col divide-y divide-line rounded-lg border border-transparent bg-surface shadow-border">
+          <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3">
             {archived.data.map((plan) => (
-              <li key={plan.id} className="flex min-h-14 items-center gap-3 px-4 py-3">
+              <li key={plan.id} className="flex min-h-14 items-center gap-3 rounded-lg border border-transparent bg-surface shadow-border px-4 py-3">
                 <PlanSummary plan={plan} />
                 <Button
                   variant="secondary"

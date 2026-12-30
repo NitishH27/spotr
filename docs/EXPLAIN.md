@@ -2049,3 +2049,28 @@ Newest at the bottom. Each entry: what was done, and why.
 
 ### 36. PRD-009 and PRD-010 marked Done (2026-12-30)
 - Confirmed by the user and pushed on `feat/prd-009-010-theme-colours`.
+
+### 37. Layout: use the width (better-layout, 2026-12-30)
+- Installed the `better-layout` skill (`npx skills add https://github.com/jakubkrehel/skills --skill better-layout`, global, for Claude Code). Its install-time security checks passed: Safe, 0 alerts, Low.
+- **Why:** most owner pages capped themselves at 672px or 768px and sat on the left, leaving 35–40% of a laptop screen empty, although THEME.md already allowed 80rem.
+- **What changed** (rules now in THEME.md §4):
+  - **Dashboard:** one grid of six cards. Phones and tablets keep 3 + 1 + 2; from 1280px it's two rows of three, so "checked in today" no longer takes a row of its own.
+  - **A member's page:** from 1280px, two columns at 2:1. The plan, older plans and PT are on the left; details and actions on the right. The name and the visits strip stay on top. Below 1280px it's one column in the same order (DOM order = reading order).
+  - **Gym settings:** from 1280px the details form is on the left and the brand colours on the right, staying in view (`sticky`) while the form scrolls. The page went from 2,320px to 1,805px tall.
+  - **Card grids** fit as many per row as the width allows and only collapse when a card would get too narrow:
+    - plans (each plan is now its own card, at least 18rem);
+    - trial requests (at least 24rem);
+    - trainers (at least 34rem, so the shift editor still fits inside a card);
+    - the more page's links (at least 18rem).
+
+    They use `repeat(auto-fill, minmax(min(100%, …), 1fr))`: `min(100%, …)` stops a card being wider than a 320px phone.
+  - **Fees and check-ins** use the full width; their amounts stay at the right edge of each row.
+  - **Forms** stay narrow (unchanged). The more page's appearance and colour settings keep a form width.
+- **Checked in the browser:**
+  - every changed page uses the full content width at 1440px (1,120px) and 1280px (960px);
+  - none scrolls sideways at 1440, 1280, 1024, 375 or 320px;
+  - phones look as before;
+  - the shift editor fits in a half-width trainer card;
+  - the colours column stays in view;
+  - light and dark both checked.
+- Build, lint and 38 web tests pass.

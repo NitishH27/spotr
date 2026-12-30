@@ -19,7 +19,7 @@ export default function TrainersPage() {
   const [inviting, setInviting] = useState(false)
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[28px] leading-[34px] font-semibold">trainers</h1>
         {inviting ? null : (
@@ -38,7 +38,7 @@ export default function TrainersPage() {
       ) : (
         <>
           {trainers.data.trainers.length === 0 ? <p className="text-text-muted">no trainers yet. invite your first one.</p> : null}
-          <ul className="flex flex-col gap-3">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,34rem),1fr))] items-start gap-3">
             {trainers.data.trainers.map((t) => (
               <TrainerRow key={t.id} trainer={t} />
             ))}

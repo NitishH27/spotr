@@ -38,7 +38,7 @@ export default function FeesPage() {
   const setParam = (key: string, value: string) => setParams((p) => { p.set(key, value); return p }, { replace: true })
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <h1 className="font-display text-[28px] leading-[34px] font-semibold">fees</h1>
       <div className="flex gap-2" role="group" aria-label="fees view">
         {TABS.map((t) => (

@@ -66,7 +66,7 @@ function MemberView({ member }: { member: MemberDetail }) {
     : null
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-[28px] leading-[34px] font-semibold break-words">{member.name}</h1>
@@ -108,81 +108,89 @@ function MemberView({ member }: { member: MemberDetail }) {
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-transparent bg-surface p-4 shadow-border">
-        <h2 className="font-display text-xl leading-7 font-semibold">latest plan</h2>
-        {latest ? (
-          <>
-            <p className="tabular-nums">
-              {latest.planName} · {formatDate(latest.startDate)} – {formatDate(latest.endDate)}
-              {latest.startDate > gymToday() ? <span className="text-text-muted"> (starts {formatDate(latest.startDate)})</span> : null}
+      {/* better-layout: from xl, the plan and PT (what the desk came for) on the left, details and actions on the right.
+          Below xl it is one column in the same order (DOM order = reading order). */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section className="flex flex-col gap-3 rounded-lg border border-transparent bg-surface p-4 shadow-border">
+            <h2 className="font-display text-xl leading-7 font-semibold">latest plan</h2>
+            {latest ? (
+              <>
+                <p className="tabular-nums">
+                  {latest.planName} · {formatDate(latest.startDate)} – {formatDate(latest.endDate)}
+                  {latest.startDate > gymToday() ? <span className="text-text-muted"> (starts {formatDate(latest.startDate)})</span> : null}
+                </p>
+                {owner ? <PaymentPanel member={member} membership={latest} gym={gym} /> : <MoneyLine m={latest} />}
+              </>
+            ) : (
+              <p className="text-text-muted">no plan yet.</p>
+            )}
+            {member.archived || !owner ? null : starting ? (
+              <StartPlanForm member={member} onDone={() => setStarting(false)} />
+            ) : (
+              <Button variant="secondary" className="self-start" onClick={() => setStarting(true)}>
+                {latest ? 'renew / start a plan' : 'start a plan'}
+              </Button>
+            )}
+          </section>
+
+          {member.memberships.length > 1 ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-display text-xl leading-7 font-semibold">history</h2>
+              <ul className="flex flex-col divide-y divide-line rounded-lg border border-transparent bg-surface shadow-border">
+                {member.memberships.slice(1).map((m) => (
+                  <li key={m.id} className="flex flex-col gap-2 px-4 py-3">
+                    <span className="flex flex-col">
+                      <span className="font-medium">{m.planName}</span>
+                      <span className="text-sm text-text-muted tabular-nums">
+                        {formatDuration(m.durationCount, m.durationUnit)} · {formatDate(m.startDate)} – {formatDate(m.endDate)} · {formatRupees(m.priceMinor)}
+                      </span>
+                    </span>
+                    {owner ? <PaymentPanel member={member} membership={m} gym={gym} /> : <MoneyLine m={m} />}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <PtSection member={member} owner={owner} staffId={staffId} />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <section className="flex flex-col gap-2 text-sm">
+            <h2 className="font-display text-xl leading-7 font-semibold">details</h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+              <dt className="text-text-muted">gender</dt>
+              <dd>{member.gender ? GENDER_WORDS[member.gender] : '—'}</dd>
+              <dt className="text-text-muted">date of birth</dt>
+              <dd className="tabular-nums">{member.dateOfBirth ? formatDate(member.dateOfBirth, '') : '—'}</dd>
+              <dt className="text-text-muted">emergency contact</dt>
+              <dd className="tabular-nums">{member.emergencyPhone ?? '—'}</dd>
+              <dt className="text-text-muted">notes</dt>
+              <dd className="whitespace-pre-wrap">{member.notes ?? '—'}</dd>
+            </dl>
+          </section>
+
+          {actionError ? (
+            <p role="alert" className="text-sm text-danger">
+              {actionError}
             </p>
-            {owner ? <PaymentPanel member={member} membership={latest} gym={gym} /> : <MoneyLine m={latest} />}
-          </>
-        ) : (
-          <p className="text-text-muted">no plan yet.</p>
-        )}
-        {member.archived || !owner ? null : starting ? (
-          <StartPlanForm member={member} onDone={() => setStarting(false)} />
-        ) : (
-          <Button variant="secondary" className="self-start" onClick={() => setStarting(true)}>
-            {latest ? 'renew / start a plan' : 'start a plan'}
-          </Button>
-        )}
-      </section>
-
-      {member.memberships.length > 1 ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-xl leading-7 font-semibold">history</h2>
-          <ul className="flex flex-col divide-y divide-line rounded-lg border border-transparent bg-surface shadow-border">
-            {member.memberships.slice(1).map((m) => (
-              <li key={m.id} className="flex flex-col gap-2 px-4 py-3">
-                <span className="flex flex-col">
-                  <span className="font-medium">{m.planName}</span>
-                  <span className="text-sm text-text-muted tabular-nums">
-                    {formatDuration(m.durationCount, m.durationUnit)} · {formatDate(m.startDate)} – {formatDate(m.endDate)} · {formatRupees(m.priceMinor)}
-                  </span>
-                </span>
-                {owner ? <PaymentPanel member={member} membership={m} gym={gym} /> : <MoneyLine m={m} />}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <PtSection member={member} owner={owner} staffId={staffId} />
-
-      <section className="flex flex-col gap-2 text-sm">
-        <h2 className="font-display text-xl leading-7 font-semibold">details</h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-          <dt className="text-text-muted">gender</dt>
-          <dd>{member.gender ? GENDER_WORDS[member.gender] : '—'}</dd>
-          <dt className="text-text-muted">date of birth</dt>
-          <dd className="tabular-nums">{member.dateOfBirth ? formatDate(member.dateOfBirth, '') : '—'}</dd>
-          <dt className="text-text-muted">emergency contact</dt>
-          <dd className="tabular-nums">{member.emergencyPhone ?? '—'}</dd>
-          <dt className="text-text-muted">notes</dt>
-          <dd className="whitespace-pre-wrap">{member.notes ?? '—'}</dd>
-        </dl>
-      </section>
-
-      {actionError ? (
-        <p role="alert" className="text-sm text-danger">
-          {actionError}
-        </p>
-      ) : null}
-      {owner ? <div className="flex flex-wrap gap-3">
-        <Link to={`/app/members/${member.id}/edit`} className="inline-flex min-h-11 items-center rounded-md border border-transparent bg-surface-2 px-4 font-medium shadow-border hover:shadow-border-hover">
-          edit details
-        </Link>
-        {latest && latest.payments.length === 0 ? (
-          <Button variant="ghost" onClick={removeLatest} loading={remove.isPending}>
-            remove latest plan
-          </Button>
-        ) : null}
-        <Button variant={member.archived ? 'ghost' : 'danger'} onClick={toggleArchived} loading={setArchived.isPending}>
-          {member.archived ? 'restore member' : 'archive member'}
-        </Button>
-      </div> : null}
+          ) : null}
+          {owner ? <div className="flex flex-wrap gap-3">
+            <Link to={`/app/members/${member.id}/edit`} className="inline-flex min-h-11 items-center rounded-md border border-transparent bg-surface-2 px-4 font-medium shadow-border hover:shadow-border-hover">
+              edit details
+            </Link>
+            {latest && latest.payments.length === 0 ? (
+              <Button variant="ghost" onClick={removeLatest} loading={remove.isPending}>
+                remove latest plan
+              </Button>
+            ) : null}
+            <Button variant={member.archived ? 'ghost' : 'danger'} onClick={toggleArchived} loading={setArchived.isPending}>
+              {member.archived ? 'restore member' : 'archive member'}
+            </Button>
+          </div> : null}
+        </div>
+      </div>
     </div>
   )
 }

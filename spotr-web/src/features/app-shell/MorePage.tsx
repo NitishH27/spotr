@@ -29,10 +29,10 @@ export default function MorePage() {
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <h1 className="font-display text-[28px] leading-[34px] font-semibold">more</h1>
       {owner ? (
-        <>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3">
       <Link
         to="/app/plans"
         className="flex min-h-14 items-center gap-3 rounded-lg border border-transparent bg-surface px-4 shadow-border hover:shadow-border-hover"
@@ -65,16 +65,18 @@ export default function MorePage() {
         <span className="flex-1 font-medium">trial requests</span>
         <ChevronRight {...icon} className="size-5 text-text-muted" />
       </Link>
-        </>
-      ) : (
-        <MyShifts />
-      )}
-      <ThemeSwitch />
-      <MyColours />
-      <Button variant="ghost" onClick={handleSignOut} loading={signingOut} className="self-start ps-3.5">
-        {signingOut ? null : <LogOut {...icon} />}
-        sign out of this device
-      </Button>
+        </div>
+      ) : null}
+      {/* settings are forms: they stay at a readable width (THEME.md §4) */}
+      <div className="flex max-w-2xl flex-col gap-6">
+        {owner ? null : <MyShifts />}
+        <ThemeSwitch />
+        <MyColours />
+        <Button variant="ghost" onClick={handleSignOut} loading={signingOut} className="self-start ps-3.5">
+          {signingOut ? null : <LogOut {...icon} />}
+          sign out of this device
+        </Button>
+      </div>
     </div>
   )
 }

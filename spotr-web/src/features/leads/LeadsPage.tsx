@@ -24,7 +24,7 @@ export default function LeadsPage() {
   const gym = useMe().data?.gym
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <h1 className="font-display text-[28px] leading-[34px] font-semibold">trial requests</h1>
       <div className="flex flex-wrap gap-2" role="group" aria-label="show">
         {FILTERS.map((f) => (
@@ -44,7 +44,7 @@ export default function LeadsPage() {
           {filter === 'OPEN' && gym ? <Link to={`/g/${gym.slug}`} target="_blank" className="break-all text-accent underline-offset-4 hover:underline">{window.location.host}/g/{gym.slug}</Link> : null}
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] items-start gap-3">
           {leads.data.map((l) => <LeadRow key={l.id} lead={l} gymName={gym?.name ?? ''} />)}
         </ul>
       )}

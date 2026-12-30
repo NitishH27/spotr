@@ -23,7 +23,7 @@ export default function DashboardHome() {
   if (!gym) return null // the /app guard guarantees a gym
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-[28px] leading-[34px] font-semibold break-words">{gym.name}</h1>
         <a href={`/g/${gym.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-text-muted underline-offset-4 hover:text-text hover:underline">
@@ -43,9 +43,10 @@ export default function DashboardHome() {
         </Link>
       ) : null}
 
-      <ul className="grid grid-cols-3 gap-3">
+      {/* one grid of six (better-layout): 3 + 1 + 2 on phones and tablets, two rows of three from xl */}
+      <ul className="grid grid-cols-6 gap-3 xl:grid-cols-3">
         {CARDS.map((card) => (
-          <li key={card.key}>
+          <li key={card.key} className="col-span-2 xl:col-span-1">
             <Link
               to={`/app/members?status=${card.status}`}
               className="flex h-full flex-col gap-1 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover"
@@ -57,21 +58,19 @@ export default function DashboardHome() {
             </Link>
           </li>
         ))}
-      </ul>
-
-      <Link to="/app/checkins" className="flex items-baseline gap-2 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
-        <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums text-accent">{checkins.data ? checkins.data.count : '–'}</span>
-        <span className="text-sm text-text-muted">checked in today</span>
-      </Link>
-
-      <ul className="grid grid-cols-2 gap-3">
-        <li>
+        <li className="col-span-6 xl:col-span-1">
+          <Link to="/app/checkins" className="flex h-full items-baseline gap-2 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover xl:flex-col xl:gap-1">
+            <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums text-accent">{checkins.data ? checkins.data.count : '–'}</span>
+            <span className="text-sm text-text-muted">checked in today</span>
+          </Link>
+        </li>
+        <li className="col-span-3 xl:col-span-1">
           <Link to="/app/fees?tab=collected" className="flex h-full flex-col gap-1 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
             <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums">{fees.data ? formatRupees(fees.data.collectedMinor) : '–'}</span>
             <span className="text-sm text-text-muted">collected this month</span>
           </Link>
         </li>
-        <li>
+        <li className="col-span-3 xl:col-span-1">
           <Link to="/app/fees?tab=due" className="flex h-full flex-col gap-1 rounded-lg border border-transparent bg-surface p-4 shadow-border hover:shadow-border-hover">
             <span className="font-display text-[28px] leading-[34px] font-semibold tabular-nums text-warn">{fees.data ? formatRupees(fees.data.dueMinor) : '–'}</span>
             <span className="text-sm text-text-muted">due{fees.data ? ` from ${fees.data.dueCount}` : ''}</span>

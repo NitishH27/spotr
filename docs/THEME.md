@@ -87,6 +87,11 @@ From the ui-ux-pro-max "Geometric Modern" pairing, self-hosted through `@fontsou
 
 - 4px base scale: `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64`. Screen padding 16px on mobile, 24px from `md`.
 - **Owner dashboard:** bottom nav (max 5 items) below 1024px, left sidebar (240px) from 1024px. Content max width `80rem`.
+- **Use the width (better-layout, 2026-12-30).** Owner pages fill the content area (up to `80rem`); a page never caps itself narrower and leaves the rest empty.
+  - **Short cards share a row while they fit:** grids use `repeat(auto-fill, minmax(<card min>, 1fr))` (stat cards 10rem, list cards 18rem), so they collapse only when a card would get too narrow, not at a device size.
+  - **Detail and settings pages** split from `xl` (1280px) into a main column (what people came for, left) and a side column (details, settings, secondary actions, right). Below that, one column in the same order: the DOM order is the reading order.
+  - **Forms stay narrow** (`28rem`, about 30 characters per field) inside whatever column they sit in. Wide inputs are harder to scan.
+  - **Lists keep the number at the trailing edge** of every row, however wide the row.
 - **Member pages:** single column, max width `28rem`, centred.
 - **Touch targets at least 44×44px**, with at least 8px between them. Table rows at least 48px tall on touch screens.
 - Radius tokens: `rounded-sm 8px` (inputs, badges), `rounded-md 12px` (buttons, list rows), `rounded-lg 16px` (cards), `rounded-xl 24px` (sheets, modals), `rounded-full` (avatars, pills).
