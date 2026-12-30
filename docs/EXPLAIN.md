@@ -2046,3 +2046,6 @@ Newest at the bottom. Each entry: what was done, and why.
 - Why it was needed: white on pure red (#ff0000) is only 4.0:1, so the readability rule swapped the button text to dark. That was correct, but invisible, so it looked broken.
 - `lib/colours.fillFor(accent, main)` tries the main colour a little darker and a little lighter, 1% lightness at a time, and returns the first shade on which the accent reads at 4.5:1 exactly as picked (null if none can).
 - `ColourSettings` → `ButtonTextHint`: shown only when the button text differs from the picked accent. It names the three colours with little swatches and offers "use #eb0000 for buttons".
+
+### 36. PRD-009 and PRD-010 marked Done (2026-12-30)
+- Confirmed by the user and pushed on `feat/prd-009-010-theme-colours`.

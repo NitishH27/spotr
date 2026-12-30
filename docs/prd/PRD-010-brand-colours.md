@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Built, waiting for user review |
+| **Status** | Done (2026-12-30) |
 | **Area** | both (api + web) |
 | **Created** | 2026-12-30 |
 | **Depends on** | PRD-009 (light/dark theme, token system) |
@@ -146,3 +146,5 @@ Built 2026-12-30. **Status: built, waiting for user review.**
 **Q10 change (2026-12-30): button text in the accent colour.** `lib/colours.ts` gained `accentOn(accent, fill)`, which `cssVars` now uses for `--color-on-fr`. A new test runs every main × accent pair from the 18-colour set in both themes (648 checks), and the button text always reads at 4.5:1 or better. In the browser, a navy main with the suggested amber accent shows amber button text, shaded lighter on navy, while page links keep the exact amber. The picker's help text now matches the code: main = "buttons, selected tabs and chips, switches, tags"; accent = "text on buttons, links, active menu item, highlights". 37 web tests pass.
 
 **Q11 change (2026-12-30): hint + one-tap fix.** `lib/colours.fillFor(accent, main)` nudges the main colour lighter or darker in small steps (same hue; the smallest nudge wins) until the accent reads on it at 4.5:1 as picked. `ColourSettings` shows a hint whenever the button text differs from the picked accent ("#ffffff is hard to read on #ff0000, so buttons use #141414 text instead") with a "use #eb0000 for buttons" button. Tests cover the screenshot case (white on #ff0000 → #eb0000, still red, white kept exactly) and check every pair's fix. In the browser, one tap turned the preview button to #eb0000 with white text and the hint went away. 38 web tests pass.
+
+**Done:** confirmed by the user on 2026-12-30 ("push and done").

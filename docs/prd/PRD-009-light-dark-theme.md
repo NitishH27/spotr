@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Built, waiting for user review |
+| **Status** | Done (2026-12-30) |
 | **Area** | web (+ THEME.md) |
 | **Created** | 2026-12-30 |
 | **Depends on** | none (touches every screen through the colour tokens) |
@@ -143,3 +143,5 @@ Built 2026-12-30. **Status: built, waiting for user review.**
 - A real phone switching its dark mode at night (checked with browser emulation only).
 - Windows high-contrast mode in light.
 - The trainers, trials, check-ins and plans screens in light were not opened one by one. They use the same tokens and components as the screens checked.
+
+**Done:** confirmed by the user on 2026-12-30 ("push and done").
